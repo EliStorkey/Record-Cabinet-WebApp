@@ -18,7 +18,10 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        // The free Azure database sleeps when idle; retry while it wakes up
+        sql => sql.EnableRetryOnFailure()));
 builder.Services.AddScoped<IRecordService, RecordService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddDataProtection();
