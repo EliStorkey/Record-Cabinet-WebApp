@@ -12,7 +12,8 @@ public partial class CatalogService(
     AppDbContext db,
     IHttpClientFactory httpClientFactory,
     IMemoryCache cache,
-    IConfiguration configuration) : ICatalogService
+    IConfiguration configuration,
+    ILogger<CatalogService> logger) : ICatalogService
 {
     [GeneratedRegex(@"\s+\(\d+\)$")]
     private static partial Regex DiscogsArtistSuffixRegex();
@@ -48,7 +49,23 @@ public partial class CatalogService(
             return localMatches;
 
         // 2. Fallback to default Discogs search (all releases & masters)
-        var externalMatches = await SearchDiscogsDefaultAsync(trimmed, ct);
+        List<CatalogSearchResultDto> externalMatches;
+        try
+        {
+            externalMatches = await SearchDiscogsDefaultAsync(trimmed, ct);
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or JsonException ||
+            (ex is OperationCanceledException && !ct.IsCancellationRequested)) // HttpClient timeout
+        {
+            logger.LogWarning(ex, "Discogs search failed. If this persists, check the Discogs:Token setting.");
+
+            // Local results are still useful unless the user asked for Discogs specifically
+            if (!includeExternal)
+                return localMatches;
+
+            throw new CatalogSearchUnavailableException(ex);
+        }
 
         var existingMasterIds = localMatches
             .Where(m => m.DiscogsMasterId.HasValue)
@@ -88,8 +105,10 @@ public partial class CatalogService(
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException(
-                $"Discogs returned {(int)response.StatusCode} ({response.ReasonPhrase}). Check your Discogs:Token setting.");
+            throw new HttpRequestException(
+                $"Discogs returned {(int)response.StatusCode} ({response.ReasonPhrase}).",
+                inner: null,
+                response.StatusCode);
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct);

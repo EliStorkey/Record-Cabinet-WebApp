@@ -14,7 +14,8 @@ public partial class DiscogsOAuthService(
     HttpClient httpClient,
     AppDbContext db,
     IMemoryCache cache,
-    IConfiguration config) : IDiscogsOAuthService
+    IConfiguration config,
+    DiscogsTokenProtector tokenProtector) : IDiscogsOAuthService
 {
     private const string UserAgent = "RecordCabinet/1.0";
 
@@ -105,8 +106,8 @@ public partial class DiscogsOAuthService(
             ?? throw new KeyNotFoundException("User account not found.");
 
         user.DiscogsUserName = discogsUserName;
-        user.DiscogsAccessToken = accessToken;
-        user.DiscogsAccessTokenSecret = accessTokenSecret;
+        user.DiscogsAccessToken = tokenProtector.Protect(accessToken);
+        user.DiscogsAccessTokenSecret = tokenProtector.Protect(accessTokenSecret);
         await db.SaveChangesAsync();
 
         return discogsUserName;
@@ -122,6 +123,18 @@ public partial class DiscogsOAuthService(
             string.IsNullOrEmpty(user.DiscogsUserName))
         {
             throw new InvalidOperationException("Connect your Discogs account first.");
+        }
+
+        var accessToken = tokenProtector.Unprotect(user.DiscogsAccessToken);
+        var accessTokenSecret = tokenProtector.Unprotect(user.DiscogsAccessTokenSecret);
+
+        // Encrypt credentials that were saved before encryption was added
+        if (!DiscogsTokenProtector.IsProtected(user.DiscogsAccessToken) ||
+            !DiscogsTokenProtector.IsProtected(user.DiscogsAccessTokenSecret))
+        {
+            user.DiscogsAccessToken = tokenProtector.Protect(accessToken);
+            user.DiscogsAccessTokenSecret = tokenProtector.Protect(accessTokenSecret);
+            await db.SaveChangesAsync();
         }
 
         // Load existing user shelf keys so re-imports skip duplicates cleanly
@@ -153,8 +166,8 @@ public partial class DiscogsOAuthService(
             var items = await FetchAllPagesAsync(
                 $"https://api.discogs.com/users/{Uri.EscapeDataString(user.DiscogsUserName)}/collection/folders/0/releases",
                 "releases",
-                user.DiscogsAccessToken,
-                user.DiscogsAccessTokenSecret);
+                accessToken,
+                accessTokenSecret);
 
             foreach (var item in items)
             {
@@ -171,8 +184,8 @@ public partial class DiscogsOAuthService(
             var items = await FetchAllPagesAsync(
                 $"https://api.discogs.com/users/{Uri.EscapeDataString(user.DiscogsUserName)}/wants",
                 "wants",
-                user.DiscogsAccessToken,
-                user.DiscogsAccessTokenSecret);
+                accessToken,
+                accessTokenSecret);
 
             foreach (var item in items)
             {
@@ -426,11 +439,28 @@ public partial class DiscogsOAuthService(
             formats.ValueKind != JsonValueKind.Array ||
             formats.GetArrayLength() == 0)
         {
-            return "LP";
+            return "Other";
         }
 
-        var first = formats[0];
-        if (first.TryGetProperty("descriptions", out var descs) &&
+        var entries = formats.EnumerateArray()
+            .Select(f => (
+                Name: f.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty,
+                Format: f))
+            .ToList();
+
+        if (entries.Any(e => e.Name.Equals("Box Set", StringComparison.OrdinalIgnoreCase)))
+            return "Box Set";
+
+        // A record that ships with a bonus CD is still a record, so vinyl wins over other media
+        var vinyl = entries.FirstOrDefault(e => IsVinyl(e.Name));
+        if (vinyl.Name is null)
+        {
+            if (entries.Any(e => e.Name.Contains("CD", StringComparison.OrdinalIgnoreCase))) return "CD";
+            if (entries.Any(e => e.Name.Equals("Cassette", StringComparison.OrdinalIgnoreCase))) return "Cassette";
+            return "Other";
+        }
+
+        if (vinyl.Format.TryGetProperty("descriptions", out var descs) &&
             descs.ValueKind == JsonValueKind.Array)
         {
             var list = descs.EnumerateArray()
@@ -439,12 +469,16 @@ public partial class DiscogsOAuthService(
 
             if (list.Any(d => d.Contains("Box Set", StringComparison.OrdinalIgnoreCase))) return "Box Set";
             if (list.Any(d => d.Contains("7\"", StringComparison.OrdinalIgnoreCase))) return "7\"";
+            if (list.Any(d => d.Contains("10\"", StringComparison.OrdinalIgnoreCase))) return "10\"";
             if (list.Any(d => d.Contains("12\"", StringComparison.OrdinalIgnoreCase))) return "12\"";
             if (list.Any(d => d.Equals("EP", StringComparison.OrdinalIgnoreCase))) return "EP";
         }
 
         return "LP";
     }
+
+    private static bool IsVinyl(string formatName) =>
+        formatName.ToLowerInvariant() is "vinyl" or "shellac" or "flexi-disc" or "lathe cut" or "acetate";
 
     private static string? ExtractPressing(JsonElement info)
     {

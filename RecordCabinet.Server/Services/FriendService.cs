@@ -82,7 +82,9 @@ public class FriendService(AppDbContext db) : IFriendService
                 u.Id,
                 u.UserName ?? string.Empty,
                 u.DisplayName ?? u.UserName ?? string.Empty,
-                status);
+                status,
+                u.ShelfPrivacy == ShelfPrivacy.Public ||
+                (u.ShelfPrivacy == ShelfPrivacy.FriendsOnly && status == "Friends"));
         }).ToList();
     }
 

@@ -20,6 +20,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IRecordService, RecordService>();
 builder.Services.AddMemoryCache();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<DiscogsTokenProtector>();
 builder.Services.AddHttpClient<IDiscogsOAuthService, DiscogsOAuthService>();
 builder.Services.AddHttpClient("Discogs", client =>
 {
