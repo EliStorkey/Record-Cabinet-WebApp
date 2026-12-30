@@ -48,22 +48,26 @@ export function Cover({
 export const openRecord = (id: number) =>
   router.push({ pathname: '/record/[id]', params: { id: String(id) } });
 
-const describe = (record: CabinetRecord) => `${record.title} by ${record.artistName}`;
+type Album = Pick<CabinetRecord, 'id' | 'title' | 'artistName' | 'coverImageUrl'>;
+
+const describe = (record: Album) => `${record.title} by ${record.artistName}`;
 
 export function CoverTile({
   record,
   size,
   bare = false,
+  onPress = () => openRecord(record.id),
 }: {
-  record: CabinetRecord;
+  record: Album;
   size: number;
   bare?: boolean;
+  onPress?: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={describe(record)}
-      onPress={() => openRecord(record.id)}
+      onPress={onPress}
       style={({ pressed }) => [{ width: size }, pressed && styles.pressed]}
     >
       <Cover uri={record.coverImageUrl} size={size} radius={bare ? 0 : 6} />

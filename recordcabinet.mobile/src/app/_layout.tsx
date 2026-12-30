@@ -10,6 +10,7 @@ import { View } from 'react-native';
 
 import { Button, EmptyState } from '@/components/ui';
 import { CabinetProvider } from '@/lib/cabinet';
+import { FriendsProvider } from '@/lib/friends';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
@@ -48,6 +49,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="record/[id]" />
+        <Stack.Screen name="friends" />
+        <Stack.Screen name="friend/[userName]" />
+        <Stack.Screen name="discogs" />
         <Stack.Screen name="edit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
@@ -56,8 +60,14 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     </Stack>
   );
 
-  // The key gives each account a fresh cabinet
-  return signedIn ? <CabinetProvider key={state.user.id}>{screens}</CabinetProvider> : screens;
+  // The key gives each account fresh data
+  return signedIn ? (
+    <CabinetProvider key={state.user.id}>
+      <FriendsProvider>{screens}</FriendsProvider>
+    </CabinetProvider>
+  ) : (
+    screens
+  );
 }
 
 function Offline() {

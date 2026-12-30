@@ -14,7 +14,6 @@ type Cabinet = {
   records: CabinetRecord[];
   owned: CabinetRecord[];
   wantlist: CabinetRecord[];
-  artistCount: number;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -66,20 +65,19 @@ export function CabinetProvider({ children }: PropsWithChildren) {
     setRecords((current) => current.filter((r) => r.id !== id));
   }, []);
 
-  const value = useMemo(() => {
-    const owned = records.filter((r) => r.status === 'Owned');
-    return {
+  const value = useMemo(
+    () => ({
       records,
-      owned,
+      owned: records.filter((r) => r.status === 'Owned'),
       wantlist: records.filter((r) => r.status === 'Wantlist'),
-      artistCount: new Set(owned.map((r) => r.artistId)).size,
       loading,
       error,
       refresh,
       put,
       drop,
-    };
-  }, [records, loading, error, refresh, put, drop]);
+    }),
+    [records, loading, error, refresh, put, drop],
+  );
 
   return <CabinetContext value={value}>{children}</CabinetContext>;
 }

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
 import type { IconName } from '@/components/ui';
+import { useFriends } from '@/lib/friends';
 import { colors, fonts } from '@/lib/theme';
 
 const tab = (title: string, icon: string) => ({
@@ -12,6 +13,8 @@ const tab = (title: string, icon: string) => ({
 });
 
 export default function TabLayout() {
+  const requests = useFriends().overview.incomingRequests.length;
+
   return (
     <Tabs
       screenOptions={{
@@ -27,7 +30,14 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={tab('Home', 'home')} />
       <Tabs.Screen name="cabinet" options={tab('Cabinet', 'albums')} />
       <Tabs.Screen name="add" options={tab('Add', 'add-circle')} />
-      <Tabs.Screen name="profile" options={tab('Profile', 'person-circle')} />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          ...tab('Profile', 'person-circle'),
+          tabBarBadge: requests || undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.accent, color: '#fff' },
+        }}
+      />
     </Tabs>
   );
 }

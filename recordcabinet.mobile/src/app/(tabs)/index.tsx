@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover, CoverTile, openRecord } from '@/components/covers';
+import { RecordPicker } from '@/components/record-picker';
 import { Button, EmptyState, ErrorNote, Txt } from '@/components/ui';
 import type { CabinetRecord } from '@/lib/api';
 import { useCabinet } from '@/lib/cabinet';
@@ -98,6 +99,7 @@ export default function Home() {
             body="Search for an album to put your first record on the shelf."
           >
             <Button label="Add a record" onPress={() => router.navigate('/add')} style={{ marginTop: 10 }} />
+            <Button kind="outline" label="Import from Discogs" onPress={() => router.push('/discogs')} />
           </EmptyState>
         ) : (
           <>
@@ -130,6 +132,7 @@ export default function Home() {
                 </ScrollView>
               </View>
             )}
+            {owned.length > 1 && <RecordPicker records={owned} />}
           </>
         )}
       </ScrollView>

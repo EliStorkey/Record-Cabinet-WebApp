@@ -13,9 +13,12 @@ import { colors, gutter } from '@/lib/theme';
 
 const FORMATS = ['LP', '12"', '10"', '7"', 'EP', 'Box Set', 'CD', 'Cassette', 'Other'];
 
-/** Edits the record in `id`, or adds a new one, optionally filled in from a search result in `album`. */
+/**
+ * Edits the record in `id`, or adds a new one, optionally filled in from an `album` and starting on
+ * the shelf in `status`.
+ */
 export default function Edit() {
-  const params = useLocalSearchParams<{ id?: string; album?: string }>();
+  const params = useLocalSearchParams<{ id?: string; album?: string; status?: RecordStatus }>();
   const { records, put } = useCabinet();
   const insets = useSafeAreaInsets();
 
@@ -26,7 +29,7 @@ export default function Edit() {
   const [artistName, setArtistName] = useState(existing?.artistName ?? album?.artistName ?? '');
   const [year, setYear] = useState(String(existing?.releaseYear ?? album?.releaseYear ?? ''));
   const [format, setFormat] = useState(existing?.format ?? 'LP');
-  const [status, setStatus] = useState<RecordStatus>(existing?.status ?? 'Owned');
+  const [status, setStatus] = useState<RecordStatus>(existing?.status ?? params.status ?? 'Owned');
   const [pressing, setPressing] = useState(existing?.pressing ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [cover, setCover] = useState(existing?.coverImageUrl ?? album?.defaultCoverUrl ?? '');
