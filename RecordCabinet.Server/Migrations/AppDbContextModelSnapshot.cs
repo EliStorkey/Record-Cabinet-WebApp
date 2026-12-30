@@ -168,12 +168,12 @@ namespace RecordCabinet.Server.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("DiscogsAccessToken")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("DiscogsAccessTokenSecret")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("DiscogsUserName")
                         .HasMaxLength(100)

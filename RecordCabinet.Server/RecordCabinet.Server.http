@@ -1,9 +1,5 @@
 @RecordCabinet.Server_HostAddress = http://localhost:5239
 
-GET {{RecordCabinet.Server_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
 ### Add an owned record
 POST {{RecordCabinet.Server_HostAddress}}/api/records
 Content-Type: application/json

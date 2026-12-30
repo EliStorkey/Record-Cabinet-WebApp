@@ -30,7 +30,7 @@ import {
 } from './api/friendsApi';
 import './App.css';
 
-const FORMAT_OPTIONS = ['LP', '12"', '7"', 'EP', 'Box Set'];
+const FORMAT_OPTIONS = ['LP', '12"', '10"', '7"', 'EP', 'Box Set', 'CD', 'Cassette', 'Other'];
 
 const EMPTY_FORM = {
     catalogAlbumId: null,
@@ -502,7 +502,10 @@ function FriendsHub({ currentUser, onUserUpdated, overview, onRefreshOverview })
                                             Accept
                                         </button>
                                     )}
-                                    {u.relationStatus === 'Friends' && (
+                                    {u.relationStatus === 'Friends' && !u.canViewShelf && (
+                                        <span className="source-pill">Private Shelf</span>
+                                    )}
+                                    {u.canViewShelf && (
                                         <button
                                             className="btn-secondary"
                                             onClick={() => setSelectedFriend(u.userName)}

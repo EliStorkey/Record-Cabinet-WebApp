@@ -6,7 +6,8 @@ public record UserSearchResultDto(
     string UserId,
     string UserName,
     string DisplayName,
-    string RelationStatus // "None", "PendingSent", "PendingReceived", "Friends"
+    string RelationStatus, // "None", "PendingSent", "PendingReceived", "Friends"
+    bool CanViewShelf
 );
 
 public record FriendItemDto(

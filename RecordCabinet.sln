@@ -7,6 +7,8 @@ Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "recordcabinet.client", "rec
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RecordCabinet.Server", "RecordCabinet.Server\RecordCabinet.Server.csproj", "{8CE9F199-DA72-4B72-BAE7-97B34DCCA2FB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RecordCabinet.Server.Tests", "RecordCabinet.Server.Tests\RecordCabinet.Server.Tests.csproj", "{874307B3-A42D-4F6B-B60F-937ACF3991B7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,6 +25,10 @@ Global
 		{8CE9F199-DA72-4B72-BAE7-97B34DCCA2FB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8CE9F199-DA72-4B72-BAE7-97B34DCCA2FB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8CE9F199-DA72-4B72-BAE7-97B34DCCA2FB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{874307B3-A42D-4F6B-B60F-937ACF3991B7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{874307B3-A42D-4F6B-B60F-937ACF3991B7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{874307B3-A42D-4F6B-B60F-937ACF3991B7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{874307B3-A42D-4F6B-B60F-937ACF3991B7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

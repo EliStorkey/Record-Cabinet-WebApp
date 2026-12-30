@@ -26,10 +26,11 @@ public class ApplicationUser : IdentityUser
     [MaxLength(100)]
     public string? DiscogsUserName { get; set; }
 
-    [MaxLength(200)]
+    // Both token columns hold values encrypted by DiscogsTokenProtector
+    [MaxLength(1000)]
     public string? DiscogsAccessToken { get; set; }
 
-    [MaxLength(200)]
+    [MaxLength(1000)]
     public string? DiscogsAccessTokenSecret { get; set; }
 }
 

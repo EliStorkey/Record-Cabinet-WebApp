@@ -19,7 +19,14 @@ public class CatalogController(ICatalogService catalogService) : ControllerBase
         if (string.IsNullOrWhiteSpace(q))
             return Ok(new List<CatalogSearchResultDto>());
 
-        var results = await catalogService.SearchAsync(q, external, ct);
-        return Ok(results);
+        try
+        {
+            var results = await catalogService.SearchAsync(q, external, ct);
+            return Ok(results);
+        }
+        catch (CatalogSearchUnavailableException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { title = ex.Message });
+        }
     }
 }
