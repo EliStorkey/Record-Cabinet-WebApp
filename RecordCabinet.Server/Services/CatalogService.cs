@@ -127,6 +127,10 @@ public partial class CatalogService(
                 ? typeProp.GetString()
                 : null;
 
+            // Discogs also matches artist and label pages, which are not albums
+            if (resultType is "artist" or "label")
+                continue;
+
             // Only store DiscogsMasterId when the result is actually a master
             int? masterId = string.Equals(resultType, "master", StringComparison.OrdinalIgnoreCase) &&
                             item.TryGetProperty("id", out var idProp) &&

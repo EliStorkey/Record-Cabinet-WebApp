@@ -19,6 +19,10 @@ public record LoginDto(
     [Required] string Password
 );
 
+public record RefreshTokenDto(
+    [Required] string RefreshToken
+);
+
 public record UserProfileDto(
     string Id,
     string UserName,
