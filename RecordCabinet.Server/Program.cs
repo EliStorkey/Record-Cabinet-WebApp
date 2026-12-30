@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RecordCabinet.Server.Data;
@@ -63,6 +64,21 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// The website signs in with the cookie above; the mobile app uses bearer tokens
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme, options =>
+    {
+        options.BearerTokenExpiration = TimeSpan.FromHours(1);
+        options.RefreshTokenExpiration = TimeSpan.FromDays(30);
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .SetDefaultPolicy(new AuthorizationPolicyBuilder(
+            IdentityConstants.ApplicationScheme,
+            IdentityConstants.BearerScheme)
+        .RequireAuthenticatedUser()
+        .Build());
+
 var app = builder.Build();
 
 app.UseDefaultFiles();
@@ -73,8 +89,12 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    // Skipped in development so a phone connected by USB can use the plain HTTP address
+    app.UseHttpsRedirection();
+}
 
-app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -83,3 +103,7 @@ app.MapControllers();
 app.MapFallbackToFile("/index.html");
 
 app.Run();
+
+// Lets the test project start the app
+public partial class Program;
+

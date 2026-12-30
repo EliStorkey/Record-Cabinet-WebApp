@@ -70,6 +70,23 @@ public class CatalogSearchTests : IDisposable
     }
 
     [Fact]
+    public async Task Artist_and_label_pages_are_not_offered_as_albums()
+    {
+        var response = await CreateController(_ => FakeHttp.Ok(
+            """
+            { "results": [
+              { "type": "artist", "id": 1, "title": "Boards Of Canada" },
+              { "type": "label", "id": 2, "title": "Not On Label (Boards Of Canada)" },
+              { "type": "release", "id": 3, "title": "Boards Of Canada - Geogaddi" }
+            ] }
+            """)).Search("Boards", external: true);
+
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        var results = Assert.IsType<List<CatalogSearchResultDto>>(ok.Value);
+        Assert.Equal("Geogaddi", Assert.Single(results).Title);
+    }
+
+    [Fact]
     public async Task Successful_search_merges_local_and_discogs_results()
     {
         var response = await CreateController(_ => FakeHttp.Ok(
