@@ -1,13 +1,16 @@
-import { memo } from 'react';
-import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import { memo, useEffect, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
+import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 
-import type { VinylLook } from '@/lib/api';
+import type { VinylLook, VinylShape } from '@/lib/api';
 
 /** Frames around a zoetrope disc. Turning it by exactly one frame at a time makes the drawings move. */
-export const ZOETROPE_FRAMES = 16;
+const ZOETROPE_FRAMES = 16;
+const ZOETROPE_FRAME_MS = 100;
 
 const LABEL_R = 19;
-const GROOVE_RADII = [47, 42, 37, 32, 27, 22.5];
+/** Silent bands between tracks, where the grooves pause. */
+const TRACK_GAPS = [42.6, 37.4, 31.2, 26.1];
 
 /** Repeatable random numbers, so a record's splatter looks the same every time. */
 function random(seed: number) {
@@ -25,6 +28,33 @@ const n = (value: number) => value.toFixed(2);
 const at = (radius: number, angle: number) => [50 + radius * Math.sin(angle), 50 - radius * Math.cos(angle)] as const;
 const dot = (x: number, y: number, r: number) =>
   `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-r * 2)} 0Z`;
+
+/** A heart around the middle of the record, leaving room for the label below its notch. */
+function heart() {
+  const points = Array.from({ length: 90 }, (_, i) => {
+    const t = (i / 90) * 2 * Math.PI;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return `${n(50 + x * 3.05)} ${n(50 - (y + 2) * 3.05)}`;
+  });
+  return `M${points.join('L')}Z`;
+}
+
+export const OUTLINES: Record<VinylShape, string> = { Round: dot(50, 50, 49.5), Heart: heart() };
+
+/** Fine rings from the outer edge to the smooth part by the label. */
+function grooves() {
+  // Every third groove is a little brighter, as uneven music makes them on a real record
+  const shades = ['', ''];
+  let i = 0;
+  for (let r = 48; r > 21.5; r -= 0.5) {
+    if (TRACK_GAPS.some((gap) => Math.abs(gap - r) < 0.45)) continue;
+    shades[i++ % 3 ? 0 : 1] += dot(50, 50, r);
+  }
+  return shades;
+}
+
+const GROOVES = grooves();
 
 /** Drops flung outwards from the middle, each with a tail pointing back to it. */
 function splatter(seed: number) {
@@ -68,7 +98,7 @@ function swirl() {
     const start = (arm / ARMS) * 2 * Math.PI;
     const edge = (offset: number) =>
       Array.from({ length: STEPS + 1 }, (_, i) => {
-        const [x, y] = at(LABEL_R - 1 + (i / STEPS) * 32, start + offset + (i / STEPS) * 2.3);
+        const [x, y] = at(LABEL_R - 1 + (i / STEPS) * 35, start + offset + (i / STEPS) * 2.3);
         return `${n(x)} ${n(y)}`;
       });
     path += `M${edge(0).join('L')}L${edge(Math.PI / ARMS).reverse().join('L')}Z`;
@@ -120,64 +150,72 @@ function Pattern({ look, seed }: { look: VinylLook; seed: number }) {
     case 'Swirl':
       return <Path d={SWIRL} fill={look.accent} />;
     case 'Zoetrope':
-      return ZOETROPE.map((d, i) => <Path key={i} d={d} fill={look.accent} opacity={i === 1 ? 0.75 : 1} />);
+      return <Zoetrope color={look.accent} />;
     default:
       return null;
   }
 }
 
-/** A custom record without its label. The seed decides where splatter and glitter fall. */
-export const VinylArt = memo(function VinylArt({ look, size, seed }: { look: VinylLook; size: number; seed: number }) {
-  const liquid = look.pattern === 'Liquid';
+function Zoetrope({ color }: { color: string }) {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (reduced || cancelled) return;
+      timer = setInterval(() => setFrame((f) => (f + 1) % ZOETROPE_FRAMES), ZOETROPE_FRAME_MS);
+    });
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
+
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <ClipPath id="disc">
-          <Circle cx={50} cy={50} r={49.5} />
-        </ClipPath>
-      </Defs>
-      {/* A liquid-filled record is see-through, so the liquid beneath it shows */}
-      <Circle cx={50} cy={50} r={49.5} fill={look.color} fillOpacity={liquid ? 0.12 : 1} />
-      <G clipPath="url(#disc)">
-        <Pattern look={look} seed={seed} />
-      </G>
-      {liquid && <Circle cx={50} cy={50} r={47.5} fill="none" stroke={look.color} strokeWidth={4} />}
-      {/* One dark and one light line per groove show up on any colour */}
-      {GROOVE_RADII.map((r) => (
-        <G key={r} fill="none" strokeWidth={0.35}>
-          <Circle cx={50} cy={50} r={r} stroke="#000" strokeOpacity={0.28} />
-          <Circle cx={50} cy={50} r={r - 0.4} stroke="#fff" strokeOpacity={0.16} />
-        </G>
+    <G transform={`rotate(${(frame * 360) / ZOETROPE_FRAMES} 50 50)`}>
+      {ZOETROPE.map((d, i) => (
+        <Path key={i} d={d} fill={color} opacity={i === 1 ? 0.75 : 1} />
       ))}
-      <Circle cx={50} cy={50} r={49.5} fill="none" stroke="#fff" strokeOpacity={0.18} strokeWidth={0.6} />
-    </Svg>
+    </G>
+  );
+}
+
+/** The grooves and edge that go on top of every record. */
+export const Pressing = memo(function Pressing({ shape }: { shape: VinylShape }) {
+  return (
+    <>
+      {/* Dark lines show up on coloured vinyl and light ones on black */}
+      <G clipPath={`url(#${shape})`} fill="none" strokeWidth={0.16}>
+        <Path d={GROOVES[0]} stroke="#000" strokeOpacity={0.32} />
+        <Path d={GROOVES[0]} stroke="#fff" strokeOpacity={0.09} />
+        <Path d={GROOVES[1]} stroke="#fff" strokeOpacity={0.2} />
+      </G>
+      <Path d={OUTLINES[shape]} fill="none" stroke="#fff" strokeOpacity={0.18} strokeWidth={0.6} />
+    </>
   );
 });
 
-/** The liquid inside a liquid-filled record. It stays level while the record turns around it. */
-export const LiquidArt = memo(function LiquidArt({ color, size }: { color: string; size: number }) {
+export function ShapeClip({ shape }: { shape: VinylShape }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <ClipPath id="shell">
-          <Circle cx={50} cy={50} r={48} />
-        </ClipPath>
-        <RadialGradient id="depth" cx="50" cy="42" r="56" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#fff" stopOpacity={0.12} />
-          <Stop offset="1" stopColor="#000" stopOpacity={0.25} />
-        </RadialGradient>
-      </Defs>
-      <Circle cx={50} cy={50} r={49} fill="#1b1d23" />
-      <G clipPath="url(#shell)">
-        {[color, 'url(#depth)'].map((fill) => (
-          <G key={fill} fill={fill}>
-            <Path d="M0 43C10 35 18 37 27 43S42 51 52 44S70 33 80 40S94 47 100 41V100H0Z" />
-            <Path d={dot(27, 25, 5.5) + dot(38, 16, 2.6) + dot(70, 21, 4) + dot(61, 12, 1.7) + dot(80, 29, 2)} />
-          </G>
-        ))}
-        {/* Air bubbles */}
-        <Path d={dot(22, 62, 2.2) + dot(34, 80, 3) + dot(72, 73, 2.6) + dot(83, 58, 1.6) + dot(58, 87, 1.5)} fill="#fff" opacity={0.35} />
+    <Defs>
+      <ClipPath id={shape}>
+        <Path d={OUTLINES[shape]} />
+      </ClipPath>
+    </Defs>
+  );
+}
+
+/** A record without its label. The seed decides where splatter and glitter fall. */
+export const VinylArt = memo(function VinylArt({ look, size, seed }: { look: VinylLook; size: number; seed: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100" style={{ overflow: 'visible' }}>
+      <ShapeClip shape={look.shape} />
+      <Path d={OUTLINES[look.shape]} fill={look.color} />
+      <G clipPath={`url(#${look.shape})`}>
+        <Pattern look={look} seed={seed} />
       </G>
+      <Pressing shape={look.shape} />
     </Svg>
   );
 });

@@ -1,14 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ColorSheet } from '@/components/color-sheet';
 import { Button, Chip, EmptyState, ErrorNote, IconButton, Txt } from '@/components/ui';
 import { Vinyl } from '@/components/vinyl';
 import { cabinet, type VinylLook } from '@/lib/api';
 import { useCabinet } from '@/lib/cabinet';
-import { PATTERNS, PLAIN, SWATCHES } from '@/lib/looks';
+import { PATTERNS, PLAIN, SHAPES, SWATCHES } from '@/lib/looks';
 import { colors, gutter } from '@/lib/theme';
 
 /** Changes how the record in `id` is drawn. */
@@ -68,6 +70,19 @@ export default function Look() {
                 ))}
               </View>
             </View>
+            <View style={{ gap: 10 }}>
+              <Heading>Shape</Heading>
+              <View style={styles.chips}>
+                {SHAPES.map((s) => (
+                  <Chip
+                    key={s.id}
+                    label={s.label}
+                    selected={shown.shape === s.id}
+                    onPress={() => change({ shape: s.id })}
+                  />
+                ))}
+              </View>
+            </View>
             <Swatches label={`${pattern.color} colour`} value={shown.color} onChange={(color) => change({ color })} />
             {pattern.accent && (
               <Swatches
@@ -115,13 +130,28 @@ function Swatches({
   /** Adds a choice to show the cover art, which is selected when the value is null. */
   onCover?: () => void;
 }) {
+  const [picking, setPicking] = useState(false);
+  const current = value?.toLowerCase();
+  const custom = !!current && !SWATCHES.some((s) => s.hex === current);
   return (
     <View style={{ gap: 10 }}>
       <Heading>{label}</Heading>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.swatches}>
         {onCover && <Chip label="Cover art" selected={value === null} onPress={onCover} />}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: any colour`}
+          accessibilityState={{ selected: custom }}
+          hitSlop={{ top: 4, bottom: 4 }}
+          onPress={() => setPicking(true)}
+          style={[styles.ring, custom && { borderColor: colors.text }]}
+        >
+          <LinearGradient colors={['#ff4d4d', '#ffd84d', '#4dd97a', '#4da6ff', '#c04dff']} style={styles.any}>
+            {custom && <View style={[styles.custom, { backgroundColor: current }]} />}
+          </LinearGradient>
+        </Pressable>
         {SWATCHES.map(({ name, hex }) => {
-          const selected = value?.toLowerCase() === hex;
+          const selected = current === hex;
           return (
             <Pressable
               key={hex}
@@ -137,6 +167,9 @@ function Swatches({
           );
         })}
       </ScrollView>
+      {picking && (
+        <ColorSheet title={label} value={current ?? PLAIN.accent} onChange={onChange} onClose={() => setPicking(false)} />
+      )}
     </View>
   );
 }
@@ -148,5 +181,7 @@ const styles = StyleSheet.create({
   swatches: { alignItems: 'center', gap: 6, paddingHorizontal: gutter },
   ring: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: colors.borderStrong },
+  any: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  custom: { width: 20, height: 20, borderRadius: 10 },
   footer: { gap: 12, paddingHorizontal: gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
 });

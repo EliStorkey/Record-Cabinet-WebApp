@@ -13,9 +13,12 @@ export type User = {
 
 export type VinylPattern = 'Solid' | 'Liquid' | 'Splatter' | 'Glitter' | 'Swirl' | 'Zoetrope';
 
+export type VinylShape = 'Round' | 'Heart';
+
 /** How the owner has chosen to draw a record. Colours are "#rrggbb". */
 export type VinylLook = {
   pattern: VinylPattern;
+  shape: VinylShape;
   color: string;
   accent: string;
   /** Null shows the cover art in the middle. */

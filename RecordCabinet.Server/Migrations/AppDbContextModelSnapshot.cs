@@ -490,6 +490,10 @@ namespace RecordCabinet.Server.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("nvarchar(20)");
 
+                            b1.Property<string>("Shape")
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
                             b1.HasKey("UserRecordId");
 
                             b1.ToTable("UserRecords");

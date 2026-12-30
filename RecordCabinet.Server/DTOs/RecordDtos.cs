@@ -24,7 +24,8 @@ public record VinylLookDto(
     [EnumDataType(typeof(VinylPattern))] VinylPattern Pattern,
     [Required, RegularExpression(VinylLookDto.HexColor)] string Color,
     [Required, RegularExpression(VinylLookDto.HexColor)] string Accent,
-    [RegularExpression(VinylLookDto.HexColor)] string? LabelColor
+    [RegularExpression(VinylLookDto.HexColor)] string? LabelColor,
+    [EnumDataType(typeof(VinylShape))] VinylShape Shape = VinylShape.Round
 )
 {
     public const string HexColor = "^#[0-9a-fA-F]{6}$";

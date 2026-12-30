@@ -1,4 +1,4 @@
-import type { VinylLook, VinylPattern } from './api';
+import type { VinylLook, VinylPattern, VinylShape } from './api';
 
 /** The patterns on offer, with what their two colours are called. */
 export const PATTERNS: { id: VinylPattern; label: string; color: string; accent: string | null }[] = [
@@ -8,6 +8,11 @@ export const PATTERNS: { id: VinylPattern; label: string; color: string; accent:
   { id: 'Glitter', label: 'Glitter', color: 'Record', accent: 'Glitter' },
   { id: 'Swirl', label: 'Swirl', color: 'Record', accent: 'Swirl' },
   { id: 'Zoetrope', label: 'Zoetrope', color: 'Record', accent: 'Animation' },
+];
+
+export const SHAPES: { id: VinylShape; label: string }[] = [
+  { id: 'Round', label: 'Round' },
+  { id: 'Heart', label: 'Heart' },
 ];
 
 export const SWATCHES: { name: string; hex: string }[] = [
@@ -33,4 +38,4 @@ export const SWATCHES: { name: string; hex: string }[] = [
 ];
 
 /** What the customiser starts from: plain black, with an accent that shows as soon as a pattern is picked. */
-export const PLAIN: VinylLook = { pattern: 'Solid', color: '#15161b', accent: '#f0702a', labelColor: null };
+export const PLAIN: VinylLook = { pattern: 'Solid', shape: 'Round', color: '#15161b', accent: '#f0702a', labelColor: null };

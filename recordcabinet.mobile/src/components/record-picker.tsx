@@ -116,7 +116,7 @@ export function RecordPicker({ records }: { records: CabinetRecord[] }) {
         Animated.delay(HOLD_MS).start(({ finished: held }) => {
           if (!held) return;
           show();
-          Animated.timing(reveal, { toValue: 1, duration: 450, useNativeDriver: true }).start();
+          Animated.timing(reveal, { toValue: 1, duration: 650, useNativeDriver: true }).start();
         });
       });
     });
@@ -126,6 +126,9 @@ export function RecordPicker({ records }: { records: CabinetRecord[] }) {
   const disc = deck * DISC.size;
   const armLength = deck * ARM.length;
   const discRotation = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  // The wheel is gone before the record appears, so neither shows through the other
+  const wheelOpacity = reveal.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: 'clamp' });
+  const recordOpacity = reveal.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const armRotation = arm.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${ARM.playing}deg`] });
 
   return (
@@ -142,11 +145,11 @@ export function RecordPicker({ records }: { records: CabinetRecord[] }) {
         style={[styles.deck, { width: deck, height: deck * (DISC.size + DISC.inset * 2) }]}
       >
         <View style={{ position: 'absolute', left: deck * DISC.inset, top: deck * DISC.inset }}>
-          <Animated.View style={{ transform: [{ rotate: discRotation }] }}>
+          <Animated.View style={{ opacity: wheelOpacity, transform: [{ rotate: discRotation }] }}>
             <Slices count={slices} size={disc} />
           </Animated.View>
           {picked && (
-            <Animated.View style={{ position: 'absolute', opacity: reveal }}>
+            <Animated.View style={{ position: 'absolute', opacity: recordOpacity }}>
               <Vinyl size={disc} cover={picked.coverImageUrl} look={picked.look} seed={picked.id} />
             </Animated.View>
           )}

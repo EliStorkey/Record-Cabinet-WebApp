@@ -138,6 +138,13 @@ export default function Home() {
           </>
         )}
       </ScrollView>
+      {/* Keeps the clock and battery readable when the page scrolls beneath them */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(11, 12, 14, 0.85)', 'rgba(11, 12, 14, 0)']}
+        locations={[0.55, 1]}
+        style={[styles.statusBar, { height: insets.top + 14 }]}
+      />
     </View>
   );
 }
@@ -163,6 +170,7 @@ function Shelf({ title, records }: { title: string; records: CabinetRecord[] }) 
 
 const styles = StyleSheet.create({
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 300 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   quickTile: {
     flexGrow: 1,

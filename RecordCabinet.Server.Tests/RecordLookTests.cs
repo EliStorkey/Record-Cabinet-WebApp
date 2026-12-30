@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using RecordCabinet.Server.DTOs;
 using RecordCabinet.Server.Models;
 using RecordCabinet.Server.Services;
@@ -36,12 +37,23 @@ public class RecordLookTests : IDisposable
         await Run(s => s.UpdateLookAsync("owner", id, Splatter));
         Assert.Equal(Splatter, Assert.Single(await Run(s => s.GetAllAsync("owner"))).Look);
 
-        var liquid = new VinylLookDto(VinylPattern.Liquid, "#ffffff", "#0000ff", "#ff0000");
+        var liquid = new VinylLookDto(VinylPattern.Liquid, "#ffffff", "#0000ff", "#ff0000", VinylShape.Heart);
         await Run(s => s.UpdateLookAsync("owner", id, liquid));
         Assert.Equal(liquid, (await Run(s => s.GetByIdAsync("owner", id)))!.Look);
 
         await Run(s => s.UpdateLookAsync("owner", id, null));
         Assert.Null((await Run(s => s.GetByIdAsync("owner", id)))!.Look);
+    }
+
+    [Fact]
+    public async Task Look_saved_before_shapes_existed_is_round()
+    {
+        var id = await AddRecord();
+        await Run(s => s.UpdateLookAsync("owner", id, Splatter with { Shape = VinylShape.Heart }));
+        await using (var db = _database.CreateContext())
+            await db.Database.ExecuteSqlAsync($"UPDATE UserRecords SET Look_Shape = NULL");
+
+        Assert.Equal(Splatter, (await Run(s => s.GetByIdAsync("owner", id)))!.Look);
     }
 
     [Fact]

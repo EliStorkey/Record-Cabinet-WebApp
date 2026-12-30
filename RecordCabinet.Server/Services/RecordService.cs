@@ -159,7 +159,8 @@ public class RecordService(AppDbContext db) : IRecordService
                 Pattern = look.Pattern,
                 Color = look.Color,
                 Accent = look.Accent,
-                LabelColor = look.LabelColor
+                LabelColor = look.LabelColor,
+                Shape = look.Shape
             };
 
         await db.SaveChangesAsync();
@@ -306,6 +307,11 @@ public class RecordService(AppDbContext db) : IRecordService
         r.DateAdded,
         r.Look is null
             ? null
-            : new VinylLookDto(r.Look.Pattern, r.Look.Color, r.Look.Accent, r.Look.LabelColor)
+            : new VinylLookDto(
+                r.Look.Pattern,
+                r.Look.Color,
+                r.Look.Accent,
+                r.Look.LabelColor,
+                r.Look.Shape ?? VinylShape.Round)
     );
 }
