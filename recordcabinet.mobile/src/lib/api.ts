@@ -99,7 +99,8 @@ export class ApiError extends Error {
 
 // The default works over USB, where `npm run usb` forwards this port to the PC
 const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5239').replace(/\/$/, '');
-const TIMEOUT_MS = 20_000;
+// Long enough for the free hosted database to wake up after a quiet spell
+const TIMEOUT_MS = 90_000;
 // The server fetches large Discogs collections slowly, to stay within Discogs' limits
 const IMPORT_TIMEOUT_MS = 5 * 60_000;
 

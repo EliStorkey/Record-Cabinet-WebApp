@@ -36,6 +36,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "12e2f06a-69b0-46ea-bf72-7737d6be2e75"
+      }
+    },
+    "owner": "playingmantis"
   }
 }
