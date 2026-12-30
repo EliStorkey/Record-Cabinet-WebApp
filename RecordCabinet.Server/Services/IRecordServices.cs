@@ -15,6 +15,7 @@ public interface IRecordService
     Task<RecordResponseDto> CreateAsync(string userId, CreateRecordDto dto);
     Task<RecordResponseDto?> UpdateAsync(string userId, int id, UpdateRecordDto dto);
     Task<RecordResponseDto?> MarkAsOwnedAsync(string userId, int id, AcquireRecordDto dto);
+    Task<RecordResponseDto?> UpdateLookAsync(string userId, int id, VinylLookDto? look);
     Task<bool> DeleteAsync(string userId, int id);
     Task<CollectionStatsDto> GetStatsAsync(string userId);
 }

@@ -11,6 +11,17 @@ export type User = {
   shelfPrivacy: ShelfPrivacy;
 };
 
+export type VinylPattern = 'Solid' | 'Liquid' | 'Splatter' | 'Glitter' | 'Swirl' | 'Zoetrope';
+
+/** How the owner has chosen to draw a record. Colours are "#rrggbb". */
+export type VinylLook = {
+  pattern: VinylPattern;
+  color: string;
+  accent: string;
+  /** Null shows the cover art in the middle. */
+  labelColor: string | null;
+};
+
 export type CabinetRecord = {
   id: number;
   catalogAlbumId: number;
@@ -25,6 +36,8 @@ export type CabinetRecord = {
   defaultCoverUrl: string | null;
   notes: string | null;
   dateAdded: string;
+  /** Null is plain black vinyl. */
+  look: VinylLook | null;
 };
 
 export type RecordInput = {
@@ -66,7 +79,7 @@ export type UserSearchResult = {
 
 export type FriendRecord = Omit<
   CabinetRecord,
-  'catalogAlbumId' | 'artistId' | 'defaultCoverUrl' | 'notes'
+  'catalogAlbumId' | 'artistId' | 'defaultCoverUrl' | 'notes' | 'look'
 >;
 
 export type FriendShelf = {
@@ -223,11 +236,14 @@ export const cabinet = {
     request<CabinetRecord>(`/api/records/${id}`, 'PUT', input),
   markOwned: (id: number) =>
     request<CabinetRecord>(`/api/records/${id}/acquire`, 'PATCH', { pressing: null, notes: null }),
+  setLook: (id: number, look: VinylLook | null) =>
+    request<CabinetRecord>(`/api/records/${id}/look`, 'PUT', { look }),
   remove: (id: number) => request<null>(`/api/records/${id}`, 'DELETE'),
   search: (query: string, external: boolean) =>
     request<CatalogResult[]>(
       `/api/catalog/search?q=${encodeURIComponent(query)}&external=${external}`,
     ),
+  searchBarcode: (barcode: string) => request<CatalogResult[]>(`/api/catalog/barcode/${barcode}`),
 };
 
 export const friends = {

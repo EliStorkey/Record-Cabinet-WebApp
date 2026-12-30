@@ -8,4 +8,7 @@ public interface ICatalogService
         string query,
         bool includeExternal = false,
         CancellationToken ct = default);
+
+    /// <summary>Finds the albums sold under a barcode, one entry per album.</summary>
+    Task<List<CatalogSearchResultDto>> SearchBarcodeAsync(string barcode, CancellationToken ct = default);
 }

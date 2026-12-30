@@ -147,7 +147,7 @@ export function RecordPicker({ records }: { records: CabinetRecord[] }) {
           </Animated.View>
           {picked && (
             <Animated.View style={{ position: 'absolute', opacity: reveal }}>
-              <Vinyl size={disc} cover={picked.coverImageUrl} />
+              <Vinyl size={disc} cover={picked.coverImageUrl} look={picked.look} seed={picked.id} />
             </Animated.View>
           )}
         </View>

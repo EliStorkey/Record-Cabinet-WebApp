@@ -142,6 +142,30 @@ public class RecordService(AppDbContext db) : IRecordService
         return ToDto(userRecord);
     }
 
+    public async Task<RecordResponseDto?> UpdateLookAsync(string userId, int id, VinylLookDto? look)
+    {
+        var userRecord = await db.UserRecords
+            .Include(r => r.CatalogAlbum)
+                .ThenInclude(a => a.Artist)
+            .FirstOrDefaultAsync(r => r.UserId == userId && r.Id == id);
+
+        if (userRecord is null)
+            return null;
+
+        userRecord.Look = look is null
+            ? null
+            : new VinylLook
+            {
+                Pattern = look.Pattern,
+                Color = look.Color,
+                Accent = look.Accent,
+                LabelColor = look.LabelColor
+            };
+
+        await db.SaveChangesAsync();
+        return ToDto(userRecord);
+    }
+
     public async Task<bool> DeleteAsync(string userId, int id)
     {
         var userRecord = await db.UserRecords
@@ -279,6 +303,9 @@ public class RecordService(AppDbContext db) : IRecordService
         r.CustomCoverUrl ?? r.CatalogAlbum.DefaultCoverUrl,
         r.CatalogAlbum.DefaultCoverUrl,
         r.Notes,
-        r.DateAdded
+        r.DateAdded,
+        r.Look is null
+            ? null
+            : new VinylLookDto(r.Look.Pattern, r.Look.Color, r.Look.Accent, r.Look.LabelColor)
     );
 }

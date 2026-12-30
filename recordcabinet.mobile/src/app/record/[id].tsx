@@ -1,9 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover } from '@/components/covers';
@@ -26,6 +37,20 @@ export default function RecordScreen() {
   const { width } = useWindowDimensions();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The record can be slid out of its sleeve, which is also where its look is changed
+  const [out, setOut] = useState(false);
+  const [slide] = useState(() => new Animated.Value(0));
+
+  async function toggleSleeve() {
+    setOut(!out);
+    const reduced = await AccessibilityInfo.isReduceMotionEnabled();
+    Animated.timing(slide, {
+      toValue: out ? 0 : 1,
+      duration: reduced ? 0 : 450,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }
 
   const record = records.find((r) => r.id === Number(id));
   if (!record) {
@@ -74,6 +99,9 @@ export default function RecordScreen() {
   }
 
   const coverSize = Math.min(width * 0.62, 300);
+  const slideBy = (distance: number) => ({
+    transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, distance] }) }],
+  });
 
   return (
     <View style={{ flex: 1 }}>
@@ -95,11 +123,35 @@ export default function RecordScreen() {
         </View>
 
         {/* The record peeks out from behind its sleeve */}
-        <View style={[styles.sleeve, { width: coverSize * 1.24, height: coverSize }]}>
-          <View style={{ position: 'absolute', right: 0 }}>
-            <Vinyl size={coverSize * 0.94} cover={record.coverImageUrl} />
-          </View>
-          <Cover uri={record.coverImageUrl} size={coverSize} style={styles.shadow} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={out ? 'Put the record back in its sleeve' : 'Take the record out of its sleeve'}
+          onPress={toggleSleeve}
+          style={[styles.sleeve, { width: coverSize * 1.24, height: coverSize }]}
+        >
+          <Animated.View style={[{ position: 'absolute', right: 0 }, slideBy(coverSize * -0.15)]}>
+            <Vinyl size={coverSize * 0.94} cover={record.coverImageUrl} look={record.look} seed={record.id} />
+          </Animated.View>
+          <Animated.View style={slideBy(coverSize * -0.95)}>
+            <Cover uri={record.coverImageUrl} size={coverSize} style={styles.shadow} />
+          </Animated.View>
+        </Pressable>
+        <View style={styles.underSleeve}>
+          {out ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={() => router.push({ pathname: '/look', params: { id: String(record.id) } })}
+              style={({ pressed }) => [styles.customise, pressed && { opacity: 0.6 }]}
+            >
+              <Ionicons name="color-palette-outline" size={17} color={colors.text} />
+              <Txt variant="small">Customise</Txt>
+            </Pressable>
+          ) : (
+            <Txt variant="small" color={colors.textSecondary}>
+              Tap to take it out
+            </Txt>
+          )}
         </View>
 
         <View style={{ paddingHorizontal: gutter + 4, gap: 20 }}>
@@ -151,7 +203,17 @@ function Detail({ label, value }: { label: string; value: string | null }) {
 const styles = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, height: 440, overflow: 'hidden', backgroundColor: colors.elevated },
   bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
-  sleeve: { alignSelf: 'center', justifyContent: 'center', marginTop: 8, marginBottom: 28 },
+  sleeve: { alignSelf: 'center', justifyContent: 'center', marginTop: 8 },
+  underSleeve: { height: 34, marginTop: 14, marginBottom: 14, alignItems: 'center', justifyContent: 'center' },
+  customise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    height: 34,
+    paddingHorizontal: 15,
+    borderRadius: 17,
+    backgroundColor: colors.elevated,
+  },
   shadow: { boxShadow: '0 12px 28px rgba(0, 0, 0, 0.55)' },
   details: { gap: 18, padding: 16, borderRadius: 12, backgroundColor: colors.surface },
 });

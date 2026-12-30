@@ -16,8 +16,22 @@ public record RecordResponseDto(
     string? CoverImageUrl,
     string? DefaultCoverUrl,
     string? Notes,
-    DateTime DateAdded
+    DateTime DateAdded,
+    VinylLookDto? Look
 );
+
+public record VinylLookDto(
+    [EnumDataType(typeof(VinylPattern))] VinylPattern Pattern,
+    [Required, RegularExpression(VinylLookDto.HexColor)] string Color,
+    [Required, RegularExpression(VinylLookDto.HexColor)] string Accent,
+    [RegularExpression(VinylLookDto.HexColor)] string? LabelColor
+)
+{
+    public const string HexColor = "^#[0-9a-fA-F]{6}$";
+}
+
+/// <summary>Saved on its own, so editing a record's details never changes its look.</summary>
+public record UpdateLookDto(VinylLookDto? Look);
 
 public record CreateRecordDto(
     int? CatalogAlbumId,

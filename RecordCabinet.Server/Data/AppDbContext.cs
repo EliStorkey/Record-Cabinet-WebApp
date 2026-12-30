@@ -39,6 +39,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             entity.HasIndex(r => new { r.UserId, r.Status });
 
+            entity.OwnsOne(r => r.Look, look =>
+                look.Property(l => l.Pattern).HasConversion<string>().HasMaxLength(20));
+
             entity.HasOne(r => r.User)
                   .WithMany(u => u.UserRecords)
                   .HasForeignKey(r => r.UserId)

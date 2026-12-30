@@ -52,11 +52,9 @@ public partial class CatalogService(
         List<CatalogSearchResultDto> externalMatches;
         try
         {
-            externalMatches = await SearchDiscogsDefaultAsync(trimmed, ct);
+            externalMatches = await SearchDiscogsAsync("q", trimmed, ct);
         }
-        catch (Exception ex) when (
-            ex is HttpRequestException or JsonException ||
-            (ex is OperationCanceledException && !ct.IsCancellationRequested)) // HttpClient timeout
+        catch (Exception ex) when (IsDiscogsFailure(ex, ct))
         {
             logger.LogWarning(ex, "Discogs search failed. If this persists, check the Discogs:Token setting.");
 
@@ -84,11 +82,41 @@ public partial class CatalogService(
         return merged;
     }
 
-    private async Task<List<CatalogSearchResultDto>> SearchDiscogsDefaultAsync(
+    public async Task<List<CatalogSearchResultDto>> SearchBarcodeAsync(string barcode, CancellationToken ct = default)
+    {
+        // Scanners report a 12-digit UPC as 13 digits with a leading zero; Discogs may list either
+        var shortForm = barcode.Length == 13 && barcode[0] == '0' ? barcode[1..] : barcode;
+
+        try
+        {
+            var matches = await SearchDiscogsAsync("barcode", shortForm, ct);
+            if (matches.Count == 0 && shortForm != barcode)
+                matches = await SearchDiscogsAsync("barcode", barcode, ct);
+
+            // Many pressings share a barcode; the earliest is closest to when the album came out
+            return matches
+                .GroupBy(m => (m.ArtistName.ToLowerInvariant(), m.Title.ToLowerInvariant()))
+                .Select(g => g.First() with { ReleaseYear = g.Min(m => m.ReleaseYear) })
+                .ToList();
+        }
+        catch (Exception ex) when (IsDiscogsFailure(ex, ct))
+        {
+            logger.LogWarning(ex, "Discogs barcode search failed. If this persists, check the Discogs:Token setting.");
+            throw new CatalogSearchUnavailableException(ex);
+        }
+    }
+
+    private static bool IsDiscogsFailure(Exception ex, CancellationToken ct) =>
+        ex is HttpRequestException or JsonException ||
+        (ex is OperationCanceledException && !ct.IsCancellationRequested); // HttpClient timeout
+
+    /// <param name="field">The Discogs search field: "q" for everything, or "barcode".</param>
+    private async Task<List<CatalogSearchResultDto>> SearchDiscogsAsync(
+        string field,
         string query,
         CancellationToken ct)
     {
-        var cacheKey = $"discogs:default:{query.ToLowerInvariant()}";
+        var cacheKey = $"discogs:{field}:{query.ToLowerInvariant()}";
         if (cache.TryGetValue(cacheKey, out List<CatalogSearchResultDto>? cached) && cached is not null)
             return cached;
 
@@ -100,7 +128,7 @@ public partial class CatalogService(
                 new AuthenticationHeaderValue("Discogs", $"token={token.Trim()}");
         }
 
-        var url = $"database/search?q={Uri.EscapeDataString(query)}&per_page=12";
+        var url = $"database/search?{field}={Uri.EscapeDataString(query)}&per_page={(field == "barcode" ? 100 : 12)}";
         using var response = await client.GetAsync(url, ct);
 
         if (!response.IsSuccessStatusCode)

@@ -75,6 +75,13 @@ public class RecordsController(IRecordService recordService) : ControllerBase
         return updated is null ? NotFound() : Ok(updated);
     }
 
+    [HttpPut("{id:int}/look")]
+    public async Task<ActionResult<RecordResponseDto>> UpdateLook(int id, [FromBody] UpdateLookDto dto)
+    {
+        var updated = await recordService.UpdateLookAsync(GetCurrentUserId(), id, dto.Look);
+        return updated is null ? NotFound() : Ok(updated);
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

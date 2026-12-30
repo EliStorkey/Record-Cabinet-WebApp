@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover } from '@/components/covers';
-import { Button, EmptyState, ErrorNote, SearchBox, Txt } from '@/components/ui';
+import { Button, EmptyState, ErrorNote, IconButton, SearchBox, Txt } from '@/components/ui';
 import { cabinet, type CatalogResult } from '@/lib/api';
 import { colors, gutter } from '@/lib/theme';
 
@@ -13,7 +13,12 @@ function openEditor(result?: CatalogResult) {
   router.push({ pathname: '/edit', params: result ? { album: JSON.stringify(result) } : {} });
 }
 
+const isBarcode = (term: string) => /^\d{8,14}$/.test(term);
+
 export default function Add() {
+  // The scanner opens this screen with a barcode. `at` changes each time, so scanning the same record
+  // twice still works.
+  const { barcode, at } = useLocalSearchParams<{ barcode?: string; at?: string }>();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<CatalogResult[]>([]);
@@ -28,7 +33,7 @@ export default function Add() {
     setSearching(true);
     setError('');
     try {
-      const found = await cabinet.search(term, everywhere);
+      const found = await (isBarcode(term) ? cabinet.searchBarcode(term) : cabinet.search(term, everywhere));
       if (id !== latest.current) return;
       setResults(found);
       setSearchedAll(everywhere);
@@ -56,19 +61,34 @@ export default function Add() {
     return () => clearTimeout(timer);
   }, [term]);
 
+  const [appliedAt, setAppliedAt] = useState<string>();
+  if (barcode && at !== appliedAt) {
+    setAppliedAt(at);
+    setResults([]);
+    setSearchedAll(false);
+    setError('');
+    setSearching(barcode !== term);
+    setQuery(barcode);
+  }
+
   return (
     <View style={{ flex: 1, paddingTop: insets.top + 14 }}>
       <View style={{ paddingHorizontal: gutter, gap: 14, paddingBottom: 12 }}>
         <Txt variant="hero" style={{ fontSize: 26 }}>
           Add a record
         </Txt>
-        <SearchBox
-          placeholder="Album or artist"
-          value={query}
-          onChangeText={changeQuery}
-          onClear={() => changeQuery('')}
-          onSubmitEditing={() => term && search(term, true)}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <View style={{ flex: 1 }}>
+            <SearchBox
+              placeholder="Album, artist or barcode"
+              value={query}
+              onChangeText={changeQuery}
+              onClear={() => changeQuery('')}
+              onSubmitEditing={() => term && search(term, true)}
+            />
+          </View>
+          <IconButton icon="barcode-outline" label="Scan a barcode" onPress={() => router.push('/scan')} />
+        </View>
         {!!error && <ErrorNote message={error} />}
       </View>
 
@@ -100,13 +120,21 @@ export default function Add() {
         ListEmptyComponent={
           searching ? undefined : term ? (
             error ? undefined : (
-              <EmptyState icon="search" title="Nothing found" body="Check the spelling, or enter the details yourself." />
+              <EmptyState
+                icon="search"
+                title="Nothing found"
+                body={
+                  isBarcode(term)
+                    ? 'Discogs has no record with this barcode. Try searching by album or artist.'
+                    : 'Check the spelling, or enter the details yourself.'
+                }
+              />
             )
           ) : (
             <EmptyState
               icon="search"
               title="Find your pressing"
-              body="Search by album or artist and the cover and year are filled in for you."
+              body="Search by album or artist, or scan the barcode, and the cover and year are filled in for you."
             />
           )
         }
@@ -116,7 +144,8 @@ export default function Add() {
               <ActivityIndicator color={colors.text} style={{ height: 48 }} />
             ) : (
               !!term &&
-              !searchedAll && (
+              !searchedAll &&
+              !isBarcode(term) && (
                 <Button kind="outline" icon="globe-outline" label="Search all of Discogs" onPress={() => search(term, true)} />
               )
             )}

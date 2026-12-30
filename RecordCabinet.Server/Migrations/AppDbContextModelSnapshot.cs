@@ -17,7 +17,7 @@ namespace RecordCabinet.Server.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.23")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -466,7 +466,41 @@ namespace RecordCabinet.Server.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.OwnsOne("RecordCabinet.Server.Models.VinylLook", "Look", b1 =>
+                        {
+                            b1.Property<int>("UserRecordId")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Accent")
+                                .IsRequired()
+                                .HasMaxLength(7)
+                                .HasColumnType("nvarchar(7)");
+
+                            b1.Property<string>("Color")
+                                .IsRequired()
+                                .HasMaxLength(7)
+                                .HasColumnType("nvarchar(7)");
+
+                            b1.Property<string>("LabelColor")
+                                .HasMaxLength(7)
+                                .HasColumnType("nvarchar(7)");
+
+                            b1.Property<string>("Pattern")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.HasKey("UserRecordId");
+
+                            b1.ToTable("UserRecords");
+
+                            b1.WithOwner()
+                                .HasForeignKey("UserRecordId");
+                        });
+
                     b.Navigation("CatalogAlbum");
+
+                    b.Navigation("Look");
 
                     b.Navigation("User");
                 });

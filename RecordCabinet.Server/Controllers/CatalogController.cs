@@ -29,4 +29,19 @@ public class CatalogController(ICatalogService catalogService) : ControllerBase
             return StatusCode(StatusCodes.Status502BadGateway, new { title = ex.Message });
         }
     }
+
+    [HttpGet("barcode/{barcode:regex(^\\d{{8,14}}$)}")]
+    public async Task<ActionResult<List<CatalogSearchResultDto>>> SearchBarcode(
+        string barcode,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            return Ok(await catalogService.SearchBarcodeAsync(barcode, ct));
+        }
+        catch (CatalogSearchUnavailableException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { title = ex.Message });
+        }
+    }
 }

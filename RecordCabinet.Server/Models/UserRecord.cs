@@ -35,5 +35,6 @@ public class UserRecord
 
     public DateTime DateAdded { get; set; } = DateTime.UtcNow;
 
-
+    /// <summary>Null is plain black vinyl.</summary>
+    public VinylLook? Look { get; set; }
 }

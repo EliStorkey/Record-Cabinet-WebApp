@@ -70,22 +70,25 @@ export default function Home() {
             {greeting()}, {user?.displayName}
           </Txt>
           {error && <ErrorNote message={error} onRetry={pullToRefresh} />}
-          {records.length > 0 && (
-            <View style={styles.quickGrid}>
-              {records.slice(0, 6).map((record) => (
-                <Pressable
-                  key={record.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${record.title} by ${record.artistName}`}
-                  onPress={() => openRecord(record.id)}
-                  style={({ pressed }) => [styles.quickTile, pressed && { opacity: 0.65 }]}
-                >
-                  <Cover uri={record.coverImageUrl} size={56} radius={0} />
-                  <Txt variant="strong" numberOfLines={2} style={styles.quickTitle}>
-                    {record.title}
-                  </Txt>
-                </Pressable>
-              ))}
+          {owned.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <Txt variant="title">Recently added</Txt>
+              <View style={styles.quickGrid}>
+                {owned.slice(0, 6).map((record) => (
+                  <Pressable
+                    key={record.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${record.title} by ${record.artistName}`}
+                    onPress={() => openRecord(record.id)}
+                    style={({ pressed }) => [styles.quickTile, pressed && { opacity: 0.65 }]}
+                  >
+                    <Cover uri={record.coverImageUrl} size={56} radius={0} />
+                    <Txt variant="strong" numberOfLines={2} style={styles.quickTitle}>
+                      {record.title}
+                    </Txt>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           )}
         </View>
@@ -103,7 +106,6 @@ export default function Home() {
           </EmptyState>
         ) : (
           <>
-            <Shelf title="Recently added" records={owned} />
             <Shelf title="On the hunt" records={wantlist} />
             {owned.length > 0 && (
               <View style={{ gap: 14 }}>
