@@ -34,7 +34,7 @@ public partial class DiscogsOAuthService(
         return new DiscogsConnectionStatusDto(true, user.DiscogsUserName);
     }
 
-    public async Task<string> StartAuthorizationAsync(string userId, string callbackUrl)
+    public async Task<string> StartAuthorizationAsync(string userId, string callbackUrl, string? returnUrl = null)
     {
         var authHeader = BuildOAuthHeader(
             token: null,
@@ -59,16 +59,26 @@ public partial class DiscogsOAuthService(
 
         cache.Set(
             $"discogs_oauth:{requestToken}",
-            new PendingOAuthSession(userId, requestTokenSecret),
+            new PendingOAuthSession(userId, requestTokenSecret, returnUrl),
             TimeSpan.FromMinutes(10));
 
         return $"https://www.discogs.com/oauth/authorize?oauth_token={Uri.EscapeDataString(requestToken)}";
     }
 
-    public async Task<string> CompleteAuthorizationAsync(string oauthToken, string oauthVerifier)
+    public string? GetReturnUrl(string oauthToken) =>
+        cache.TryGetValue($"discogs_oauth:{oauthToken}", out PendingOAuthSession? pending) ? pending?.ReturnUrl : null;
+
+    public async Task<string> CompleteAuthorizationAsync(
+        string oauthToken,
+        string oauthVerifier,
+        string? signedInUserId = null)
     {
         if (!cache.TryGetValue($"discogs_oauth:{oauthToken}", out PendingOAuthSession? pending) || pending is null)
             throw new InvalidOperationException("OAuth session expired. Please close this window and try again.");
+
+        var startedInApp = pending.ReturnUrl is not null;
+        if (startedInApp ? signedInUserId != pending.UserId : signedInUserId is not null)
+            throw new InvalidOperationException("This Discogs sign-in was started somewhere else. Please try again.");
 
         cache.Remove($"discogs_oauth:{oauthToken}");
 
@@ -516,5 +526,5 @@ public partial class DiscogsOAuthService(
     [GeneratedRegex(@"\s*\(\d+\)$")]
     private static partial Regex DiscogsSuffixRegex();
 
-    private sealed record PendingOAuthSession(string UserId, string RequestTokenSecret);
+    private sealed record PendingOAuthSession(string UserId, string RequestTokenSecret, string? ReturnUrl);
 }

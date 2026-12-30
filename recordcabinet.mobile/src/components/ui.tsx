@@ -79,16 +79,50 @@ export function Button({
   );
 }
 
+export function SmallButton({
+  label,
+  onPress,
+  outline = false,
+  busy = false,
+}: {
+  label: string;
+  onPress: () => void;
+  outline?: boolean;
+  busy?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      hitSlop={{ top: 6, bottom: 6 }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.smallButton,
+        outline && { backgroundColor: colors.elevated },
+        (pressed || busy) && styles.pressed,
+      ]}
+    >
+      <Txt variant="strong" color="#fff" style={{ fontSize: 13 }}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
 export function IconButton({
   icon,
   label,
   onPress,
   color = colors.text,
+  badge = 0,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   color?: string;
+  /** Shown in the corner when above zero. */
+  badge?: number;
 }) {
   return (
     <Pressable
@@ -98,6 +132,13 @@ export function IconButton({
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
       <Ionicons name={icon} size={24} color={color} />
+      {badge > 0 && (
+        <View style={styles.badge}>
+          <Txt variant="strong" color="#fff" style={{ fontSize: 11, lineHeight: 15 }}>
+            {badge}
+          </Txt>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -223,7 +264,28 @@ const styles = StyleSheet.create({
   },
   buttonPrimary: { backgroundColor: colors.text },
   pressed: { opacity: 0.6 },
+  smallButton: {
+    minWidth: 76,
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 3,
+    right: 1,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
   chip: {
     height: 34,
     paddingHorizontal: 15,

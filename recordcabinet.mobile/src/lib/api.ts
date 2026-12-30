@@ -48,6 +48,43 @@ export type CatalogResult = {
   source: 'Catalog' | 'Discogs';
 };
 
+export type Friend = { userId: string; userName: string; displayName: string; since: string };
+
+export type FriendsOverview = {
+  friends: Friend[];
+  incomingRequests: Friend[];
+  outgoingRequests: Friend[];
+};
+
+export type UserSearchResult = {
+  userId: string;
+  userName: string;
+  displayName: string;
+  relationStatus: 'None' | 'PendingSent' | 'PendingReceived' | 'Friends';
+  canViewShelf: boolean;
+};
+
+export type FriendRecord = Omit<
+  CabinetRecord,
+  'catalogAlbumId' | 'artistId' | 'defaultCoverUrl' | 'notes'
+>;
+
+export type FriendShelf = {
+  userName: string;
+  displayName: string;
+  totalOwned: number;
+  totalWantlist: number;
+  records: FriendRecord[];
+};
+
+export type DiscogsStatus = { connected: boolean; discogsUserName: string | null };
+
+export type DiscogsImportResult = {
+  importedOwned: number;
+  importedWantlist: number;
+  skippedDuplicates: number;
+};
+
 type Tokens = { accessToken: string; refreshToken: string };
 
 /** status is 0 when the server could not be reached. */
@@ -63,6 +100,8 @@ export class ApiError extends Error {
 // The default works over USB, where `npm run usb` forwards this port to the PC
 const BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5239').replace(/\/$/, '');
 const TIMEOUT_MS = 20_000;
+// The server fetches large Discogs collections slowly, to stay within Discogs' limits
+const IMPORT_TIMEOUT_MS = 5 * 60_000;
 
 let accessToken: string | null = null;
 let pendingRefresh: Promise<void> | null = null;
@@ -72,9 +111,15 @@ export function setSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler;
 }
 
-async function send(path: string, method: string, body?: unknown, token?: string | null) {
+async function send(
+  path: string,
+  method: string,
+  body?: unknown,
+  token?: string | null,
+  timeout = TIMEOUT_MS,
+) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await fetch(BASE_URL + path, {
       method,
@@ -134,13 +179,13 @@ function refreshOnce() {
   return pendingRefresh;
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+async function request<T>(path: string, method = 'GET', body?: unknown, timeout?: number): Promise<T> {
   try {
     if (!accessToken) await refreshOnce();
-    let response = await send(path, method, body, accessToken);
+    let response = await send(path, method, body, accessToken, timeout);
     if (response.status === 401) {
       await refreshOnce();
-      response = await send(path, method, body, accessToken);
+      response = await send(path, method, body, accessToken, timeout);
     }
     return parse<T>(response);
   } catch (error) {
@@ -182,4 +227,33 @@ export const cabinet = {
     request<CatalogResult[]>(
       `/api/catalog/search?q=${encodeURIComponent(query)}&external=${external}`,
     ),
+};
+
+export const friends = {
+  overview: () => request<FriendsOverview>('/api/friends'),
+  search: (query: string) =>
+    request<UserSearchResult[]>(`/api/friends/search?q=${encodeURIComponent(query)}`),
+  shelf: (userName: string) =>
+    request<FriendShelf>(`/api/friends/${encodeURIComponent(userName)}/shelf`),
+  request: (userName: string) =>
+    request<null>(`/api/friends/request/${encodeURIComponent(userName)}`, 'POST'),
+  accept: (userId: string) => request<null>(`/api/friends/accept/${userId}`, 'POST'),
+  /** Also declines or cancels a request. */
+  remove: (userId: string) => request<null>(`/api/friends/${userId}`, 'DELETE'),
+};
+
+export const discogs = {
+  status: () => request<DiscogsStatus>('/api/discogs/status'),
+  start: (returnUrl: string) =>
+    request<{ authorizeUrl: string }>('/api/discogs/mobile/start', 'POST', { returnUrl }),
+  complete: (oauthToken: string, oauthVerifier: string) =>
+    request<DiscogsStatus>('/api/discogs/mobile/complete', 'POST', { oauthToken, oauthVerifier }),
+  import: (importCollection: boolean, importWantlist: boolean) =>
+    request<DiscogsImportResult>(
+      '/api/discogs/import',
+      'POST',
+      { importCollection, importWantlist },
+      IMPORT_TIMEOUT_MS,
+    ),
+  disconnect: () => request<null>('/api/discogs/disconnect', 'DELETE'),
 };

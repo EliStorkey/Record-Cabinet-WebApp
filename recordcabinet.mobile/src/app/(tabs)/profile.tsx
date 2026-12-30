@@ -1,15 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, FlatList, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverTile } from '@/components/covers';
-import { Chip, EmptyState, ErrorNote, IconButton, Txt } from '@/components/ui';
+import { ProfileHeader, ShelfTabs } from '@/components/profile-parts';
+import { Button, Chip, EmptyState, ErrorNote, IconButton, Txt } from '@/components/ui';
 import { auth, type RecordStatus, type ShelfPrivacy } from '@/lib/api';
 import { useCabinet } from '@/lib/cabinet';
+import { useFriends } from '@/lib/friends';
 import { useSession, useUser } from '@/lib/session';
-import { colors, fonts, gutter } from '@/lib/theme';
+import { colors, gutter } from '@/lib/theme';
 
 const PRIVACY: { value: ShelfPrivacy; label: string }[] = [
   { value: 'Public', label: 'Everyone' },
@@ -23,11 +24,19 @@ const GAP = 2;
 export default function Profile() {
   const { signOut } = useSession();
   const { user, setUser } = useUser();
-  const { owned, wantlist, artistCount } = useCabinet();
+  const { owned, wantlist } = useCabinet();
+  const { overview, refresh: refreshFriends } = useFriends();
+  const requests = overview.incomingRequests.length;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<RecordStatus>('Owned');
   const [error, setError] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshFriends();
+    }, [refreshFriends]),
+  );
 
   if (!user) return null;
 
@@ -63,21 +72,24 @@ export default function Profile() {
             <Txt variant="title" numberOfLines={1} style={{ flex: 1 }}>
               @{user.userName}
             </Txt>
+            <IconButton
+              icon="person-add-outline"
+              label={requests ? `Friends, ${requests} new` : 'Find friends'}
+              badge={requests}
+              // With requests waiting, show those first instead of the keyboard
+              onPress={() => router.push({ pathname: '/friends', params: requests ? {} : { find: '1' } })}
+            />
             <IconButton icon="log-out-outline" label="Sign out" onPress={confirmSignOut} />
           </View>
 
-          <View style={styles.identity}>
-            <LinearGradient colors={['#f7a072', colors.accent, '#7a2a10']} style={styles.ring}>
-              <View style={styles.avatar}>
-                <Txt style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 40 }}>
-                  {user.displayName.charAt(0).toUpperCase()}
-                </Txt>
-              </View>
-            </LinearGradient>
-            <Stat value={owned.length} label="Records" />
-            <Stat value={wantlist.length} label="Want list" />
-            <Stat value={artistCount} label="Artists" />
-          </View>
+          <ProfileHeader
+            name={user.displayName}
+            stats={[
+              { label: 'Records', value: owned.length, onPress: () => setTab('Owned') },
+              { label: 'Want list', value: wantlist.length, onPress: () => setTab('Wantlist') },
+              { label: 'Friends', value: overview.friends.length, onPress: () => router.push('/friends') },
+            ]}
+          />
 
           <View style={{ paddingHorizontal: gutter, gap: 12, paddingBottom: 18 }}>
             <Txt variant="strong">{user.displayName}</Txt>
@@ -97,12 +109,15 @@ export default function Profile() {
               </View>
             </View>
             {!!error && <ErrorNote message={error} />}
+            <Button
+              kind="outline"
+              icon="cloud-download-outline"
+              label="Import from Discogs"
+              onPress={() => router.push('/discogs')}
+            />
           </View>
 
-          <View style={{ flexDirection: 'row' }}>
-            <GridTab icon="grid" label="Records you own" selected={tab === 'Owned'} onPress={() => setTab('Owned')} />
-            <GridTab icon="heart" label="Want list" selected={tab === 'Wantlist'} onPress={() => setTab('Wantlist')} />
-          </View>
+          <ShelfTabs value={tab} onChange={setTab} />
         </>
       }
       ListEmptyComponent={
@@ -116,54 +131,7 @@ export default function Profile() {
   );
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <View style={{ flex: 1, alignItems: 'center' }}>
-      <Txt variant="title">{value}</Txt>
-      <Txt variant="small" color={colors.textSecondary}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
-function GridTab({
-  icon,
-  label,
-  selected,
-  onPress,
-}: {
-  icon: 'grid' | 'heart';
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.gridTab, selected && { borderBottomColor: colors.text }]}
-    >
-      <Ionicons name={selected ? icon : `${icon}-outline`} size={22} color={selected ? colors.text : colors.textSecondary} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: gutter, paddingRight: 6 },
-  identity: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: gutter, paddingVertical: 14, gap: 8 },
-  ring: { width: 88, height: 88, borderRadius: 44, padding: 3 },
-  avatar: {
-    flex: 1,
-    borderRadius: 41,
-    borderWidth: 3,
-    borderColor: colors.canvas,
-    backgroundColor: colors.elevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   privacy: { gap: 10, padding: 14, borderRadius: 12, backgroundColor: colors.surface },
-  gridTab: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1.5, borderBottomColor: colors.border },
 });
