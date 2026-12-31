@@ -17,7 +17,8 @@ public record RecordResponseDto(
     string? DefaultCoverUrl,
     string? Notes,
     DateTime DateAdded,
-    VinylLookDto? Look
+    VinylLookDto? Look,
+    int? Rating
 );
 
 public record VinylLookDto(
@@ -44,9 +45,11 @@ public record CreateRecordDto(
     [MaxLength(150)] string? Pressing,
     RecordStatus Status,
     [MaxLength(500)] string? CoverImageUrl,
-    [MaxLength(1000)] string? Notes
+    [MaxLength(1000)] string? Notes,
+    [Range(1, 5)] int? Rating = null
 );
 
+/// <param name="Rating">Null leaves the rating as it is, and 0 removes it.</param>
 public record UpdateRecordDto(
     [Required, MaxLength(200)] string ArtistName,
     [Required, MaxLength(250)] string Title,
@@ -55,7 +58,8 @@ public record UpdateRecordDto(
     [MaxLength(150)] string? Pressing,
     RecordStatus Status,
     [MaxLength(500)] string? CoverImageUrl,
-    [MaxLength(1000)] string? Notes
+    [MaxLength(1000)] string? Notes,
+    [Range(0, 5)] int? Rating = null
 );
 
 public record AcquireRecordDto(
@@ -66,6 +70,7 @@ public record AcquireRecordDto(
 public record CollectionStatsDto(
     int TotalOwned,
     int TotalWantlist,
+    int TotalInterested,
     int TotalArtists,
     Dictionary<string, int> ByFormat
 );

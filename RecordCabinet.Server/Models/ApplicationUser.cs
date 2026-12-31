@@ -17,6 +17,9 @@ public class ApplicationUser : IdentityUser
 
     public ShelfPrivacy ShelfPrivacy { get; set; } = ShelfPrivacy.FriendsOnly;
 
+    /// <summary>How many new albums the user wants to hear each week.</summary>
+    public int WeeklyListenGoal { get; set; } = 2;
+
     public ICollection<UserRecord> UserRecords { get; set; } = new List<UserRecord>();
 
     public ICollection<Friendship> SentFriendRequests { get; set; } = new List<Friendship>();

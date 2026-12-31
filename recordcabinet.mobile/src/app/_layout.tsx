@@ -11,6 +11,7 @@ import { View } from 'react-native';
 import { Button, EmptyState } from '@/components/ui';
 import { CabinetProvider } from '@/lib/cabinet';
 import { FriendsProvider } from '@/lib/friends';
+import { ListeningProvider } from '@/lib/listening';
 import { SessionProvider, useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
@@ -52,6 +53,10 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="friends" />
         <Stack.Screen name="friend/[userName]" />
         <Stack.Screen name="discogs" />
+        <Stack.Screen name="listening" />
+        <Stack.Screen name="calendar" />
+        <Stack.Screen name="taste" />
+        <Stack.Screen name="log" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="edit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="look" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="scan" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
@@ -65,7 +70,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   // The key gives each account fresh data
   return signedIn ? (
     <CabinetProvider key={state.user.id}>
-      <FriendsProvider>{screens}</FriendsProvider>
+      <FriendsProvider>
+        <ListeningProvider>{screens}</ListeningProvider>
+      </FriendsProvider>
     </CabinetProvider>
   ) : (
     screens

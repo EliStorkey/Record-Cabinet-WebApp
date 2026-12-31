@@ -11,6 +11,18 @@ import { colors, gutter } from '@/lib/theme';
 
 const GAP = 14;
 
+const LISTS: { status: RecordStatus; label: string }[] = [
+  { status: 'Owned', label: 'Owned' },
+  { status: 'Wantlist', label: 'Want list' },
+  { status: 'Interested', label: 'Interested' },
+];
+
+const EMPTY: Record<RecordStatus, string> = {
+  Owned: 'The records you own will show up here.',
+  Wantlist: "Records you're hunting for will show up here.",
+  Interested: 'Swipe right on albums in Discover to save them here.',
+};
+
 export default function Cabinet() {
   // Other screens can open the cabinet already filtered. `at` changes each time, so asking for the
   // same search twice still works.
@@ -20,7 +32,7 @@ export default function Cabinet() {
   const { records, loading, error, refresh } = useCabinet();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [status, setStatus] = useState<RecordStatus | null>(null);
+  const [status, setStatus] = useState<RecordStatus | null>('Owned');
   const [format, setFormat] = useState<string | null>(null);
   const [grid, setGrid] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -29,7 +41,7 @@ export default function Cabinet() {
   if (at !== appliedAt) {
     setAppliedAt(at);
     setQuery(q ?? '');
-    setStatus(null);
+    setStatus('Owned');
     setFormat(null);
   }
 
@@ -83,12 +95,14 @@ export default function Cabinet() {
         style={{ flexGrow: 0, flexShrink: 0 }}
         contentContainerStyle={{ gap: 8, paddingHorizontal: gutter, paddingVertical: 12 }}
       >
-        <Chip label="Owned" selected={status === 'Owned'} onPress={() => setStatus(status === 'Owned' ? null : 'Owned')} />
-        <Chip
-          label="Want list"
-          selected={status === 'Wantlist'}
-          onPress={() => setStatus(status === 'Wantlist' ? null : 'Wantlist')}
-        />
+        {LISTS.map((list) => (
+          <Chip
+            key={list.status}
+            label={list.label}
+            selected={status === list.status}
+            onPress={() => setStatus(status === list.status ? null : list.status)}
+          />
+        ))}
         {formats.map((f) => (
           <Chip key={f} label={f} selected={activeFormat === f} onPress={() => setFormat(activeFormat === f ? null : f)} />
         ))}
@@ -120,6 +134,8 @@ export default function Cabinet() {
             <ActivityIndicator color={colors.text} style={{ marginTop: 60 }} />
           ) : error ? undefined : records.length === 0 ? (
             <EmptyState icon="disc-outline" title="Nothing here yet" body="Records you add will show up here." />
+          ) : status && !query.trim() && !activeFormat ? (
+            <EmptyState icon="disc-outline" title="Nothing on this list yet" body={EMPTY[status]} />
           ) : (
             <EmptyState icon="search" title="No matches" body="Try a different search or clear a filter." />
           )

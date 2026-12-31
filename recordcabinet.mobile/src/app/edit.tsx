@@ -5,7 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover } from '@/components/covers';
-import { KeyboardView } from '@/components/keyboard-view';
+import { Stars } from '@/components/stars';
+import { KeyboardView, useBottomInset } from '@/components/keyboard-view';
 import { Button, Chip, ErrorNote, Field, IconButton, Txt } from '@/components/ui';
 import { cabinet, type CatalogResult, type RecordStatus } from '@/lib/api';
 import { useCabinet } from '@/lib/cabinet';
@@ -21,6 +22,7 @@ export default function Edit() {
   const params = useLocalSearchParams<{ id?: string; album?: string; status?: RecordStatus }>();
   const { records, put } = useCabinet();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
 
   const [existing] = useState(() => records.find((r) => r.id === Number(params.id)));
   const [album] = useState<CatalogResult | null>(() => (params.album ? JSON.parse(params.album) : null));
@@ -32,6 +34,7 @@ export default function Edit() {
   const [status, setStatus] = useState<RecordStatus>(existing?.status ?? params.status ?? 'Owned');
   const [pressing, setPressing] = useState(existing?.pressing ?? '');
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [rating, setRating] = useState(existing?.rating ?? null);
   const [cover, setCover] = useState(existing?.coverImageUrl ?? album?.defaultCoverUrl ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,6 +60,7 @@ export default function Edit() {
       pressing: pressing.trim() || null,
       notes: notes.trim() || null,
       coverImageUrl: cover.trim() || null,
+      rating: existing ? (rating ?? 0) : rating,
     };
     // Changing the name means it is no longer the album that was picked
     const sameAlbum = album && album.title === input.title && album.artistName === input.artistName;
@@ -106,6 +110,10 @@ export default function Edit() {
         <Choice label="Shelf">
           <Chip label="I own it" selected={status === 'Owned'} onPress={() => setStatus('Owned')} />
           <Chip label="I want it" selected={status === 'Wantlist'} onPress={() => setStatus('Wantlist')} />
+          <Chip label="I'm interested" selected={status === 'Interested'} onPress={() => setStatus('Interested')} />
+        </Choice>
+        <Choice label="Rating">
+          <Stars value={rating} onChange={setRating} />
         </Choice>
         <Choice label="Format">
           {formats.map((f) => (
@@ -154,7 +162,7 @@ export default function Edit() {
         />
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, { paddingBottom: bottom + 12 }]}>
         {!!error && <ErrorNote message={error} />}
         <Button label={existing ? 'Save changes' : 'Add to cabinet'} busy={busy} onPress={save} />
       </View>

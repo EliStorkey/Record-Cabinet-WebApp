@@ -155,6 +155,20 @@ namespace RecordCabinet.Server.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("RecordCabinet.Server.Models.AlbumSkip", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DiscogsMasterId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "DiscogsMasterId");
+
+                    b.ToTable("AlbumSkips");
+                });
+
             modelBuilder.Entity("RecordCabinet.Server.Models.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -226,6 +240,11 @@ namespace RecordCabinet.Server.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<int>("WeeklyListenGoal")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
+
                     b.HasKey("Id");
 
                     b.HasIndex("NormalizedEmail")
@@ -281,8 +300,14 @@ namespace RecordCabinet.Server.Migrations
                     b.Property<int?>("DiscogsMasterId")
                         .HasColumnType("int");
 
+                    b.PrimitiveCollection<string>("Genres")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("ReleaseYear")
                         .HasColumnType("int");
+
+                    b.PrimitiveCollection<string>("Styles")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -323,6 +348,47 @@ namespace RecordCabinet.Server.Migrations
                     b.ToTable("Friendships");
                 });
 
+            modelBuilder.Entity("RecordCabinet.Server.Models.Listen", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CatalogAlbumId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HeardBefore")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly>("ListenedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("WeeklyGoal")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CatalogAlbumId");
+
+                    b.HasIndex("UserId", "ListenedOn");
+
+                    b.ToTable("Listens");
+                });
+
             modelBuilder.Entity("RecordCabinet.Server.Models.UserRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -353,6 +419,9 @@ namespace RecordCabinet.Server.Migrations
                     b.Property<string>("Pressing")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("Rating")
+                        .HasColumnType("int");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -422,6 +491,15 @@ namespace RecordCabinet.Server.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("RecordCabinet.Server.Models.AlbumSkip", b =>
+                {
+                    b.HasOne("RecordCabinet.Server.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RecordCabinet.Server.Models.CatalogAlbum", b =>
                 {
                     b.HasOne("RecordCabinet.Server.Models.Artist", "Artist")
@@ -450,6 +528,25 @@ namespace RecordCabinet.Server.Migrations
                     b.Navigation("Addressee");
 
                     b.Navigation("Requester");
+                });
+
+            modelBuilder.Entity("RecordCabinet.Server.Models.Listen", b =>
+                {
+                    b.HasOne("RecordCabinet.Server.Models.CatalogAlbum", "CatalogAlbum")
+                        .WithMany()
+                        .HasForeignKey("CatalogAlbumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RecordCabinet.Server.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CatalogAlbum");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RecordCabinet.Server.Models.UserRecord", b =>

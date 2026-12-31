@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KeyboardView } from '@/components/keyboard-view';
+import { KeyboardView, useBottomInset } from '@/components/keyboard-view';
 import { Button, ErrorNote, Field, Txt } from '@/components/ui';
 import { Vinyl } from '@/components/vinyl';
 import { auth } from '@/lib/api';
@@ -13,6 +13,7 @@ import { colors } from '@/lib/theme';
 export default function SignIn() {
   const { setUser } = useSession();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const [registering, setRegistering] = useState(false);
   const [userName, setUserName] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -56,7 +57,7 @@ export default function SignIn() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
+          { paddingTop: insets.top + 24, paddingBottom: bottom + 24 },
         ]}
       >
         <View style={styles.brand}>

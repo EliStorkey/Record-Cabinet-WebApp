@@ -189,7 +189,7 @@ public class FriendService(AppDbContext db) : IFriendService
             .AsNoTracking()
             .Include(r => r.CatalogAlbum)
                 .ThenInclude(a => a.Artist)
-            .Where(r => r.UserId == targetUser.Id)
+            .Where(r => r.UserId == targetUser.Id && r.Status != RecordStatus.Interested)
             .OrderByDescending(r => r.DateAdded)
             .Select(r => new FriendRecordDto(
                 r.Id,

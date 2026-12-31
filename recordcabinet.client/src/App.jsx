@@ -798,10 +798,12 @@ export default function App() {
     const [stats, setStats] = useState({
         totalOwned: 0,
         totalWantlist: 0,
+        totalInterested: 0,
         totalArtists: 0,
         byFormat: {}
     });
 
+    // Owned, Wantlist, Interested or All
     const [activeTab, setActiveTab] = useState('Owned');
     const [search, setSearch] = useState('');
     const [formatFilter, setFormatFilter] = useState('All');
@@ -899,7 +901,7 @@ export default function App() {
         setCurrentUser(null);
         setPage('cabinet');
         setRecords([]);
-        setStats({ totalOwned: 0, totalWantlist: 0, totalArtists: 0, byFormat: {} });
+        setStats({ totalOwned: 0, totalWantlist: 0, totalInterested: 0, totalArtists: 0, byFormat: {} });
         setShowDrawer(false);
         setShowDiscogsDrawer(false);
         setEditingId(null);
@@ -939,7 +941,7 @@ export default function App() {
         setCatalogResults([]);
         setFormData({
             ...EMPTY_FORM,
-            status: activeTab === 'Wantlist' ? 'Wantlist' : 'Owned'
+            status: activeTab === 'All' ? 'Owned' : activeTab
         });
         setShowDrawer(true);
     }
@@ -1060,7 +1062,7 @@ export default function App() {
     }
 
     const visibleCatalogResults = catalogQuery.trim() ? catalogResults : [];
-    const pressingNumber = String((editingId ?? stats.totalOwned + stats.totalWantlist + 1)).padStart(4, '0');
+    const pressingNumber = String((editingId ?? stats.totalOwned + stats.totalWantlist + stats.totalInterested + 1)).padStart(4, '0');
 
     return (
         <div className="app-container">
@@ -1090,6 +1092,10 @@ export default function App() {
                         </span>
                         <span>
                             <span className="hero-meta-index">03</span>
+                            <strong>{stats.totalInterested}</strong> Interested
+                        </span>
+                        <span>
+                            <span className="hero-meta-index">04</span>
                             <strong>{stats.totalArtists}</strong> Artists
                         </span>
                     </div>
@@ -1139,8 +1145,9 @@ export default function App() {
                     <div className="controls-bar">
                         <div className="tabs">
                             {[
-                                { id: 'Owned', label: 'Collection' },
+                                { id: 'Owned', label: 'Owned' },
                                 { id: 'Wantlist', label: 'Want List' },
+                                { id: 'Interested', label: 'Interested' },
                                 { id: 'All', label: 'All' }
                             ].map((tab) => (
                                 <button
@@ -1230,7 +1237,7 @@ export default function App() {
                                         {record.releaseYear ? ` · ${record.releaseYear}` : ''}
                                     </p>
 
-                                    {record.status === 'Wantlist' && (
+                                    {record.status !== 'Owned' && (
                                         <div className="grid-card-footer">
                                             <button className="btn-acquire" onClick={() => startAcquire(record)}>
                                                 Mark Owned
@@ -1290,7 +1297,7 @@ export default function App() {
                                     </div>
 
                                     <div className="record-actions">
-                                        {record.status === 'Wantlist' && (
+                                        {record.status !== 'Owned' && (
                                             <button className="btn-acquire" onClick={() => startAcquire(record)}>
                                                 Mark Owned
                                             </button>
@@ -1511,14 +1518,14 @@ export default function App() {
                                     <span className="idx">A4</span>Shelf Status
                                 </label>
                                 <div className="pill-selector-row">
-                                    {['Owned', 'Wantlist'].map((st) => (
+                                    {['Owned', 'Wantlist', 'Interested'].map((st) => (
                                         <button
                                             key={st}
                                             type="button"
                                             className={`pill-choice ${formData.status === st ? 'selected' : ''}`}
                                             onClick={() => setFormData({ ...formData, status: st })}
                                         >
-                                            {st === 'Owned' ? 'Owned' : 'Want List'}
+                                            {st === 'Wantlist' ? 'Want List' : st}
                                         </button>
                                     ))}
                                 </div>

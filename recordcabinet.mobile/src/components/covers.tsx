@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import type { CabinetRecord } from '@/lib/api';
 import { colors } from '@/lib/theme';
+import { Stars } from './stars';
 import { Txt } from './ui';
 
 /** Album art, or a blank vinyl sleeve when there is none. */
@@ -48,7 +49,7 @@ export function Cover({
 export const openRecord = (id: number) =>
   router.push({ pathname: '/record/[id]', params: { id: String(id) } });
 
-type Album = Pick<CabinetRecord, 'id' | 'title' | 'artistName' | 'coverImageUrl'>;
+type Album = Pick<CabinetRecord, 'id' | 'title' | 'artistName' | 'coverImageUrl'> & { rating?: number | null };
 
 const describe = (record: Album) => `${record.title} by ${record.artistName}`;
 
@@ -79,6 +80,11 @@ export function CoverTile({
           <Txt variant="small" color={colors.textSecondary} numberOfLines={1}>
             {record.artistName}
           </Txt>
+          {!!record.rating && (
+            <View style={{ marginTop: 4 }}>
+              <Stars value={record.rating} size={13} />
+            </View>
+          )}
         </>
       )}
     </Pressable>
@@ -101,7 +107,11 @@ export function RecordRow({ record }: { record: CabinetRecord }) {
         <Txt variant="small" color={colors.textSecondary} numberOfLines={1}>
           {record.format} · {record.artistName}
         </Txt>
+        {!!record.rating && <Stars value={record.rating} size={13} />}
       </View>
+      {record.status === 'Interested' && (
+        <Ionicons name="headset" size={17} color={colors.textSecondary} accessibilityLabel="On your interested list" />
+      )}
       {record.status === 'Wantlist' && (
         <Ionicons name="heart" size={17} color={colors.accentBright} accessibilityLabel="On your want list" />
       )}

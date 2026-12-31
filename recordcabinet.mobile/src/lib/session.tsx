@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 
+import { cancelReminders } from './reminder';
 import { ApiError, auth, setSessionExpiredHandler, type User } from './api';
 
 type State =
@@ -46,6 +47,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   const signOut = useCallback(async () => {
     await auth.signOut();
+    await cancelReminders();
     setState(SIGNED_OUT);
   }, []);
 

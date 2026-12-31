@@ -10,11 +10,42 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Artist> Artists => Set<Artist>();
     public DbSet<CatalogAlbum> CatalogAlbums => Set<CatalogAlbum>();
     public DbSet<UserRecord> UserRecords => Set<UserRecord>();
+    public DbSet<Listen> Listens => Set<Listen>();
+    public DbSet<AlbumSkip> AlbumSkips => Set<AlbumSkip>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>()
+            .Property(u => u.WeeklyListenGoal)
+            .HasDefaultValue(2);
+
+        modelBuilder.Entity<Listen>(entity =>
+        {
+            entity.HasIndex(l => new { l.UserId, l.ListenedOn });
+
+            entity.HasOne(l => l.User)
+                  .WithMany()
+                  .HasForeignKey(l => l.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(l => l.CatalogAlbum)
+                  .WithMany()
+                  .HasForeignKey(l => l.CatalogAlbumId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AlbumSkip>(entity =>
+        {
+            entity.HasKey(s => new { s.UserId, s.DiscogsMasterId });
+
+            entity.HasOne<ApplicationUser>()
+                  .WithMany()
+                  .HasForeignKey(s => s.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Artist>(entity =>
         {

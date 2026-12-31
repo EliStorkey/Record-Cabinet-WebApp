@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ColorSheet } from '@/components/color-sheet';
+import { useBottomInset } from '@/components/keyboard-view';
 import { Button, Chip, EmptyState, ErrorNote, IconButton, Txt } from '@/components/ui';
 import { Vinyl } from '@/components/vinyl';
 import { cabinet, type VinylLook } from '@/lib/api';
@@ -18,6 +19,7 @@ export default function Look() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { records, put } = useCabinet();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const { width } = useWindowDimensions();
 
   const record = records.find((r) => r.id === Number(id));
@@ -98,7 +100,7 @@ export default function Look() {
               onCover={() => change({ labelColor: null })}
             />
           </ScrollView>
-          <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={[styles.footer, { paddingBottom: bottom + 12 }]}>
             {!!error && <ErrorNote message={error} />}
             <Button label="Save look" busy={busy} onPress={save} />
           </View>

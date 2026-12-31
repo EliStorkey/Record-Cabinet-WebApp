@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover } from '@/components/covers';
+import { Stars } from '@/components/stars';
 import { Button, EmptyState, ErrorNote, IconButton, Txt } from '@/components/ui';
 import { Vinyl } from '@/components/vinyl';
 import { cabinet } from '@/lib/api';
@@ -160,6 +161,7 @@ export default function RecordScreen() {
               {record.title}
             </Txt>
             <Txt variant="strong">{record.artistName}</Txt>
+            {record.rating && <Stars value={record.rating} size={18} />}
             <Txt variant="small" color={colors.textSecondary}>
               {[record.format, record.releaseYear].filter(Boolean).join(' · ')}
             </Txt>
@@ -167,8 +169,20 @@ export default function RecordScreen() {
 
           {!!error && <ErrorNote message={error} />}
 
-          {record.status === 'Wantlist' ? (
-            <Button label="Got it! Mark as owned" icon="checkmark-circle" busy={busy} onPress={markOwned} />
+          <Button
+            kind={record.status === 'Wantlist' ? 'outline' : 'primary'}
+            label={record.status === 'Interested' ? "I've listened to it" : 'Log a listen'}
+            icon="headset"
+            onPress={() => router.push({ pathname: '/log', params: { id: String(record.id) } })}
+          />
+          {record.status !== 'Owned' ? (
+            <Button
+              kind={record.status === 'Interested' ? 'outline' : 'primary'}
+              label="Got it! Mark as owned"
+              icon="checkmark-circle"
+              busy={busy}
+              onPress={markOwned}
+            />
           ) : (
             <Txt variant="strong" color={colors.sage}>
               ✓ In your collection

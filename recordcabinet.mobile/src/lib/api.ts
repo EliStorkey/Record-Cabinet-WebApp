@@ -1,6 +1,6 @@
 import * as tokenStore from './token-store';
 
-export type RecordStatus = 'Owned' | 'Wantlist';
+export type RecordStatus = 'Owned' | 'Wantlist' | 'Interested';
 export type ShelfPrivacy = 'Public' | 'FriendsOnly' | 'Private';
 
 export type User = {
@@ -41,6 +41,8 @@ export type CabinetRecord = {
   dateAdded: string;
   /** Null is plain black vinyl. */
   look: VinylLook | null;
+  /** One to five stars. */
+  rating: number | null;
 };
 
 export type RecordInput = {
@@ -52,6 +54,8 @@ export type RecordInput = {
   status: RecordStatus;
   coverImageUrl: string | null;
   notes: string | null;
+  /** When editing, null leaves the rating as it is and 0 removes it. */
+  rating: number | null;
 };
 
 export type CatalogResult = {
@@ -82,7 +86,7 @@ export type UserSearchResult = {
 
 export type FriendRecord = Omit<
   CabinetRecord,
-  'catalogAlbumId' | 'artistId' | 'defaultCoverUrl' | 'notes' | 'look'
+  'catalogAlbumId' | 'artistId' | 'defaultCoverUrl' | 'notes' | 'look' | 'rating'
 >;
 
 export type FriendShelf = {
@@ -91,6 +95,62 @@ export type FriendShelf = {
   totalOwned: number;
   totalWantlist: number;
   records: FriendRecord[];
+};
+
+export type Listen = {
+  id: number;
+  artistName: string;
+  title: string;
+  coverImageUrl: string | null;
+  /** Like "2026-12-31". */
+  listenedOn: string;
+  /** Not a new album, so it doesn't count towards the weekly goal. */
+  heardBefore: boolean;
+  rating: number | null;
+  notes: string | null;
+};
+
+export type Listening = {
+  weeklyGoal: number;
+  thisWeek: number;
+  /** In weeks. */
+  streak: number;
+  bestStreak: number;
+  totalAlbums: number;
+  /** Oldest first, ending with this week. */
+  weeks: { startsOn: string; albums: number; goalMet: boolean }[];
+  recent: Listen[];
+};
+
+export type ListenInput = {
+  /** Like "2026-12-31", and never in the future. */
+  listenedOn: string;
+  heardBefore: boolean;
+  /** A record in the cabinet, or else an album. */
+  recordId: number | null;
+  album: Omit<CatalogResult, 'defaultCoverUrl' | 'source'> & { coverImageUrl: string | null } | null;
+  rating: number | null;
+  notes: string | null;
+  /** Remove takes it off the interested list. */
+  outcome: 'Keep' | 'Wantlist' | 'Remove';
+};
+
+export type Suggestion = { album: CatalogResult & { discogsMasterId: number }; styles: string[]; reason: string; critics: CriticScore | null };
+
+/** Out of 100. Without a number of reviews, it is Metacritic's. */
+export type CriticScore = { score: number; reviews: number | null };
+
+/** Shares run from 0 to 1. */
+export type TasteShare = { name: string; share: number };
+
+export type Taste = {
+  albums: number;
+  /** Albums whose genres are still to be looked up. Asking again continues. */
+  pending: number;
+  genres: TasteShare[];
+  styles: TasteShare[];
+  decades: TasteShare[];
+  matches: { userName: string; displayName: string; match: number; sharedAlbums: number; sharedStyles: string[] }[];
 };
 
 export type DiscogsStatus = { connected: boolean; discogsUserName: string | null };
@@ -247,6 +307,34 @@ export const cabinet = {
       `/api/catalog/search?q=${encodeURIComponent(query)}&external=${external}`,
     ),
   searchBarcode: (barcode: string) => request<CatalogResult[]>(`/api/catalog/barcode/${barcode}`),
+};
+
+/** The date where the user is, like "2026-12-31". */
+/** The date where the user is, like "2026-12-31". */
+export function dateKey(date = new Date()) {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+export const listening = {
+  get: () => request<Listening>(`/api/listening?today=${dateKey()}`),
+  log: (input: ListenInput) =>
+    request<{ listening: Listening; record: CabinetRecord | null }>('/api/listening', 'POST', {
+      ...input,
+      today: dateKey(),
+    }),
+  /** Everything heard between two dates, latest first. At most a month. */
+  between: (from: string, to: string) => request<Listen[]>(`/api/listening/log?from=${from}&to=${to}`),
+  setGoal: (weeklyGoal: number) =>
+    request<Listening>('/api/listening/goal', 'PUT', { weeklyGoal, today: dateKey() }),
+  remove: (id: number) => request<null>(`/api/listening/${id}`, 'DELETE'),
+};
+
+export const discover = {
+  suggestions: () => request<Suggestion[]>('/api/discover'),
+  taste: () => request<Taste>('/api/discover/taste'),
+  skip: (discogsMasterId: number) => request<null>(`/api/discover/skips/${discogsMasterId}`, 'PUT'),
+  undoSkip: (discogsMasterId: number) => request<null>(`/api/discover/skips/${discogsMasterId}`, 'DELETE'),
 };
 
 export const friends = {

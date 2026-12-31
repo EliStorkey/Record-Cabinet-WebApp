@@ -36,6 +36,19 @@ builder.Services.AddHttpClient("Discogs", client =>
 
 builder.Services.AddScoped<IRecordService, RecordService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IListeningService, ListeningService>();
+builder.Services.AddScoped<ITasteService, TasteService>();
+builder.Services.AddScoped<IDiscoverService, DiscoverService>();
+builder.Services.AddScoped<ICriticScoreService, CriticScoreService>();
+builder.Services.AddHttpClient("Wikipedia", client =>
+{
+    client.BaseAddress = new Uri("https://en.wikipedia.org/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("album-catalogue/1.0");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AutomaticDecompression = System.Net.DecompressionMethods.All
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

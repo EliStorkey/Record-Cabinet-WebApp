@@ -111,6 +111,13 @@ export default function Profile() {
             {!!error && <ErrorNote message={error} />}
             <Button
               kind="outline"
+              icon="calendar-outline"
+              label="Listening log"
+              onPress={() => router.push('/calendar')}
+            />
+            <Button kind="outline" icon="pie-chart-outline" label="Your taste" onPress={() => router.push('/taste')} />
+            <Button
+              kind="outline"
               icon="cloud-download-outline"
               label="Import from Discogs"
               onPress={() => router.push('/discogs')}

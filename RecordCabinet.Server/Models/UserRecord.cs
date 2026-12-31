@@ -5,7 +5,10 @@ namespace RecordCabinet.Server.Models;
 public enum RecordStatus
 {
     Owned = 0,
-    Wantlist = 1
+    Wantlist = 1,
+
+    /// <summary>Albums to listen to. Only the owner sees these.</summary>
+    Interested = 2
 }
 
 public class UserRecord
@@ -32,6 +35,9 @@ public class UserRecord
 
     [MaxLength(1000)]
     public string? Notes { get; set; }
+
+    /// <summary>One to five stars.</summary>
+    public int? Rating { get; set; }
 
     public DateTime DateAdded { get; set; } = DateTime.UtcNow;
 

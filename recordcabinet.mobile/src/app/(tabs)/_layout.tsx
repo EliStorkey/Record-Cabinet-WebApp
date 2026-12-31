@@ -29,6 +29,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={tab('Home', 'home')} />
       <Tabs.Screen name="cabinet" options={tab('Cabinet', 'albums')} />
+      <Tabs.Screen name="discover" options={tab('Discover', 'compass')} />
       <Tabs.Screen name="add" options={tab('Add', 'add-circle')} />
       <Tabs.Screen
         name="profile"

@@ -1,11 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hexToHsv, hsvToHex, type Hsv } from '@/lib/color';
 import { colors, gutter } from '@/lib/theme';
-import { KeyboardView } from './keyboard-view';
+import { KeyboardView, useBottomInset } from './keyboard-view';
 import { Button, Field, Txt } from './ui';
 
 const RAINBOW = ['#ff0000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#ff00ff', '#ff0000'] as const;
@@ -23,7 +22,7 @@ export function ColorSheet({
   onChange: (hex: string) => void;
   onClose: () => void;
 }) {
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   // Kept as hue, saturation and value, because greys and black would lose the hue as a hex code
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
   const [code, setCode] = useState(value);
@@ -47,7 +46,7 @@ export function ColorSheet({
     <Modal transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose}>
       <KeyboardView style={{ backgroundColor: 'transparent', justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close the colour picker" style={{ flex: 1 }} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={[styles.sheet, { paddingBottom: bottom + 14 }]}>
           <Txt variant="strong">{title}</Txt>
 
           <Drag label="Shade" style={styles.shade} onMove={(x, y) => pick({ s: x, v: 1 - y })}>

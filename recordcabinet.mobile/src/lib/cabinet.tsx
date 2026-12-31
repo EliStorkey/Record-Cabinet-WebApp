@@ -14,6 +14,7 @@ type Cabinet = {
   records: CabinetRecord[];
   owned: CabinetRecord[];
   wantlist: CabinetRecord[];
+  interested: CabinetRecord[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -70,6 +71,7 @@ export function CabinetProvider({ children }: PropsWithChildren) {
       records,
       owned: records.filter((r) => r.status === 'Owned'),
       wantlist: records.filter((r) => r.status === 'Wantlist'),
+      interested: records.filter((r) => r.status === 'Interested'),
       loading,
       error,
       refresh,

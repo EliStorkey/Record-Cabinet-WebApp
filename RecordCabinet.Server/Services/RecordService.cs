@@ -78,6 +78,7 @@ public class RecordService(AppDbContext db) : IRecordService
             Status = dto.Status,
             CustomCoverUrl = customCover,
             Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
+            Rating = dto.Rating,
             DateAdded = DateTime.UtcNow
         };
 
@@ -111,6 +112,8 @@ public class RecordService(AppDbContext db) : IRecordService
         userRecord.Pressing = string.IsNullOrWhiteSpace(dto.Pressing) ? null : dto.Pressing.Trim();
         userRecord.Status = dto.Status;
         userRecord.Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim();
+        if (dto.Rating is not null)
+            userRecord.Rating = dto.Rating == 0 ? null : dto.Rating;
 
         var normalizedCover = ValidateHttpsUrl(dto.CoverImageUrl);
         userRecord.CustomCoverUrl =
@@ -198,10 +201,12 @@ public class RecordService(AppDbContext db) : IRecordService
         return new CollectionStatsDto(
             owned.Count,
             wantlistCount,
+            userRecords.Count(r => r.Status == RecordStatus.Interested),
             distinctArtists,
             byFormat);
     }
-    private static string? ValidateHttpsUrl(string? url)
+
+    internal static string? ValidateHttpsUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
 
@@ -216,7 +221,7 @@ public class RecordService(AppDbContext db) : IRecordService
     }
 
 
-    private async Task<CatalogAlbum> ResolveOrCreateCatalogAlbumAsync(
+    public async Task<CatalogAlbum> ResolveOrCreateCatalogAlbumAsync(
         int? catalogAlbumId,
         int? discogsMasterId,
         string artistName,
@@ -291,7 +296,7 @@ public class RecordService(AppDbContext db) : IRecordService
     }
 
 
-    private static RecordResponseDto ToDto(UserRecord r) => new(
+    internal static RecordResponseDto ToDto(UserRecord r) => new(
         r.Id,
         r.CatalogAlbumId,
         r.CatalogAlbum.ArtistId,
@@ -312,6 +317,7 @@ public class RecordService(AppDbContext db) : IRecordService
                 r.Look.Color,
                 r.Look.Accent,
                 r.Look.LabelColor,
-                r.Look.Shape ?? VinylShape.Round)
+                r.Look.Shape ?? VinylShape.Round),
+        r.Rating
     );
 }

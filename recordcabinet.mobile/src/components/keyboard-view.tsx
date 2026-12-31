@@ -1,5 +1,17 @@
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Keyboard, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+/**
+ * The space to leave for the phone's navigation bar. On Android the safe area can also grow by the
+ * keyboard's height, which KeyboardView already makes room for, so this keeps the smallest seen.
+ */
+export function useBottomInset() {
+  const { bottom } = useSafeAreaInsets();
+  const [resting, setResting] = useState(bottom);
+  if (bottom < resting) setResting(bottom);
+  return Math.min(bottom, resting);
+}
 
 /**
  * Keeps its content above the keyboard. Android sometimes shrinks the window for the keyboard and

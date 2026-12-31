@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Cover, CoverTile, openRecord } from '@/components/covers';
+import { ListeningCard } from '@/components/listening-card';
 import { RecordPicker } from '@/components/record-picker';
 import { Button, EmptyState, ErrorNote, Txt } from '@/components/ui';
 import type { CabinetRecord } from '@/lib/api';
@@ -106,6 +107,7 @@ export default function Home() {
           </EmptyState>
         ) : (
           <>
+            <ListeningCard />
             <Shelf title="On the hunt" records={wantlist} />
             {owned.length > 0 && (
               <View style={{ gap: 14 }}>

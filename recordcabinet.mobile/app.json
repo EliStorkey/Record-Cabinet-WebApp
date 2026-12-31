@@ -3,7 +3,7 @@
     "name": "Record Cabinet",
     "slug": "record-cabinet",
     "scheme": "recordcabinet",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.elistorkey.recordcabinet",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#0b0c0e",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -34,6 +34,14 @@
         }
       ],
       "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#d95326",
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-camera",
         {

@@ -18,4 +18,13 @@ public interface IRecordService
     Task<RecordResponseDto?> UpdateLookAsync(string userId, int id, VinylLookDto? look);
     Task<bool> DeleteAsync(string userId, int id);
     Task<CollectionStatsDto> GetStatsAsync(string userId);
+
+    /// <summary>Finds the shared album, or adds it without saving.</summary>
+    Task<CatalogAlbum> ResolveOrCreateCatalogAlbumAsync(
+        int? catalogAlbumId,
+        int? discogsMasterId,
+        string artistName,
+        string title,
+        int? releaseYear,
+        string? defaultCoverUrl);
 }

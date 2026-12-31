@@ -11,6 +11,7 @@ export const colors = {
   accentBright: '#f06435',
   accentTint: 'rgba(217, 83, 38, 0.14)',
   sage: '#38b27b',
+  gold: '#f5b942',
   danger: '#e05252',
 };
 
